@@ -1,29 +1,16 @@
-use std::{
-    fs::{self, File},
-    io::copy,
-    path::{Path, PathBuf},
-};
+use std::{fs, path::PathBuf};
 
 use chrono::{DateTime, Local};
 use clap::ArgMatches;
-use flate2::read::GzDecoder;
 use log::debug;
-use tempfile::TempDir;
-use zip::ZipArchive;
 
 use crate::{Error, util::time_or_interval_string_to_time};
 
 use crate::Result;
 
-pub struct FileWithPath {
-    pub file: std::fs::File,
-    pub path: std::path::PathBuf,
-}
-
 pub struct ConvertedArgs {
     pub matches: ArgMatches,
     pub file_list: Vec<PathBuf>,
-    pub files: Vec<FileWithPath>,
     pub begin: Option<DateTime<Local>>,
     pub end: Option<DateTime<Local>>,
     pub mask: Option<String>,
@@ -76,7 +63,6 @@ impl ConvertedArgs {
 
         Ok(ConvertedArgs {
             file_list: vec![],
-            files: vec![],
             begin,
             end,
             mask,
@@ -129,81 +115,6 @@ impl ConvertedArgs {
         }
         Ok(result)
     }
-
-    pub fn expand_archives(mut self) -> Result<Self> {
-        let temp_dir = TempDir::new()?;
-
-        for path in &self.file_list {
-            match path.extension().and_then(|s| s.to_str()) {
-                Some("gz") => self.files.push(extract_gz(path, temp_dir.path())?),
-                Some("zip") => self.files.extend(extract_zip(path, temp_dir.path())?),
-
-                Some(_r) => {
-                    let file_with_path = FileWithPath {
-                        file: File::open(path)?,
-                        path: path.clone(),
-                    };
-                    self.files.push(file_with_path);
-                }
-                None => {}
-            }
-        }
-
-        Ok(self)
-    }
-}
-
-fn extract_gz(src: &Path, temp_dir: &Path) -> Result<FileWithPath> {
-    let file = fs::File::open(src)?;
-    let mut decoder = GzDecoder::new(file);
-
-    let filename = src
-        .file_stem()
-        .ok_or(Error::FailedToExtractStemFromPath)?
-        .to_string_lossy()
-        .to_string();
-    let out_path = temp_dir.join(filename);
-
-    let mut out_file = fs::File::create(&out_path)?;
-    copy(&mut decoder, &mut out_file)?;
-    let reopened = fs::File::open(&out_path)?;
-
-    Ok(FileWithPath {
-        file: reopened,
-        path: out_path,
-    })
-}
-
-fn extract_zip(src: &Path, temp_dir: &Path) -> Result<Vec<FileWithPath>> {
-    let file = fs::File::open(src)?;
-    let mut archive = ZipArchive::new(file)?;
-
-    let mut out_files = Vec::new();
-
-    for i in 0..archive.len() {
-        let mut zip_file = archive.by_index(i)?;
-        if zip_file.is_dir() {
-            continue;
-        }
-
-        let out_path = temp_dir.join(zip_file.name());
-
-        if let Some(parent) = out_path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-
-        let mut out_file = fs::File::create(&out_path)?;
-        copy(&mut zip_file, &mut out_file)?;
-
-        let reopened = fs::File::open(&out_path)?;
-
-        out_files.push(FileWithPath {
-            file: reopened,
-            path: out_path,
-        });
-    }
-
-    Ok(out_files)
 }
 
 // #[cfg(test)]
@@ -226,7 +137,7 @@ fn extract_zip(src: &Path, temp_dir: &Path) -> Result<Vec<FileWithPath>> {
 //             },
 //         };
 //         let convert_args: ConvertedArgs = cli.into();
-//         let convert_args = convert_args.expand_dirs()?.expand_archives()?;
+//         let convert_args = convert_args.expand_dirs()?;
 
 //         // TODO Add checks for expanded list to have appropriate file names and do not contain archive names
 //         println!("File list: {:?}", convert_args.file_list);

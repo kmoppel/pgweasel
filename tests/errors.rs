@@ -26,6 +26,53 @@ fn simple_error_filter_for_log() {
 }
 
 #[test]
+fn errors_are_read_from_all_gzip_members() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = Builder::new().suffix(".log.gz").tempfile()?;
+    for message in [
+        b"2025-05-22 15:15:09.392 UTC ERROR:  first gzip error\n".as_slice(),
+        b"2025-05-22 15:15:10.392 UTC ERROR:  second gzip error\n".as_slice(),
+    ] {
+        let mut encoder =
+            flate2::write::GzEncoder::new(file.as_file_mut(), flate2::Compression::fast());
+        encoder.write_all(message)?;
+        encoder.finish()?;
+    }
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .arg("err")
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("first gzip error"))
+        .stdout(predicates::str::contains("second gzip error"));
+
+    Ok(())
+}
+
+#[test]
+fn errors_are_read_from_all_zip_members() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = Builder::new().suffix(".zip").tempfile()?;
+    {
+        let mut archive = zip::ZipWriter::new(file.as_file_mut());
+        archive.start_file("first.log", zip::write::SimpleFileOptions::default())?;
+        archive.write_all(b"2025-05-22 15:15:09.392 UTC ERROR:  first zip error\n")?;
+        archive.start_file("second.log", zip::write::SimpleFileOptions::default())?;
+        archive.write_all(b"2025-05-22 15:15:10.392 UTC ERROR:  second zip error\n")?;
+        archive.finish()?;
+    }
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .arg("err")
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("first zip error"))
+        .stdout(predicates::str::contains("second zip error"));
+
+    Ok(())
+}
+
+#[test]
 fn error_multiline_csv() {
     let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
 

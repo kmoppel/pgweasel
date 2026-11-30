@@ -77,7 +77,7 @@ fn main() -> Result<()> {
     let matches = cli.clone().get_matches();
 
     let mut converted_args: ConvertedArgs = ConvertedArgs::parse_from_matches(matches.clone())?;
-    converted_args = converted_args.expand_dirs()?.expand_archives()?;
+    converted_args = converted_args.expand_dirs()?;
 
     let mut aggregators: Vec<Box<dyn Aggregator>> = Vec::new();
     let mut filters: Vec<Box<dyn Filter>> = Vec::new();
@@ -88,23 +88,23 @@ fn main() -> Result<()> {
         }
         Some(("locks", _)) => {
             filters.push(Box::new(crate::filters::LockingFilter::new()));
-            output_results(converted_args, Severity::Log, &mut aggregators, &filters)?;
+            output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }
         Some(("system", _)) => {
             filters.push(Box::new(crate::filters::SystemFilter::new()));
-            output_results(converted_args, Severity::Log, &mut aggregators, &filters)?;
+            output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }
         Some(("connections", _)) => {
             aggregators.push(Box::new(ConnectionsAggregator::new()));
             converted_args.print_details = false;
-            output_results(converted_args, Severity::Log, &mut aggregators, &filters)?;
+            output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }
         Some(("grep", sub_matches)) => {
             let term = sub_matches
                 .get_one::<String>("TERM")
                 .expect("TERM is required");
             filters.push(Box::new(crate::filters::FilterContainsCi::new(term)));
-            output_results(converted_args, Severity::Log, &mut aggregators, &filters)?;
+            output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }
         Some(("peaks" | "stats", _)) => {
             error!("Not implemented");
@@ -114,7 +114,7 @@ fn main() -> Result<()> {
                 debug!("Using TopSlowQueryAggregator");
                 aggregators.push(Box::new(TopSlowQueries::new(10)));
                 converted_args.print_details = false;
-                output_results(converted_args, Severity::Log, &mut aggregators, &filters)?;
+                output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
             } else {
                 let mut treshold = Duration::from_secs(3);
                 if let Some(treshold_str) = sub_matches.get_one::<String>("TRESHOLD") {
@@ -122,7 +122,7 @@ fn main() -> Result<()> {
                 }
                 filters.push(Box::new(FilterSlow::new(treshold)));
                 debug!("Using FilterSlow with treshold {treshold:?}");
-                output_results(converted_args, Severity::Log, &mut aggregators, &filters)?;
+                output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
             }
         }
         _ => error!("command not found"),
@@ -141,7 +141,7 @@ fn handle_errors_command(
     match error_command {
         ("list", list_subcommand) => {
             output_results(
-                converted_args,
+                &converted_args,
                 *list_subcommand
                     .get_one::<Severity>("level")
                     .unwrap_or(&Severity::Error),
@@ -154,7 +154,7 @@ fn handle_errors_command(
             aggregators.push(Box::new(ErrorFrequencyAggregator::new(limit)));
             converted_args.print_details = false;
             output_results(
-                converted_args,
+                &converted_args,
                 *top_subcommand
                     .get_one::<Severity>("level")
                     .unwrap_or(&Severity::Error),
@@ -177,7 +177,7 @@ fn handle_errors_command(
             );
             debug!("Histogram interval: {interval:?}");
             output_results(
-                converted_args,
+                &converted_args,
                 *hist_subcommand
                     .get_one::<Severity>("level")
                     .unwrap_or(&Severity::Error),

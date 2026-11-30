@@ -1,8 +1,15 @@
-use std::time::Instant;
+use std::{
+    fs::File,
+    io::{BufRead, BufReader, Read},
+    path::Path,
+    time::Instant,
+};
 
 use chrono::{DateTime, Local};
+use flate2::read::MultiGzDecoder;
 use log::debug;
 use memmap2::MmapOptions;
+use zip::ZipArchive;
 
 use crate::Severity;
 use crate::aggregators::Aggregator;
@@ -15,57 +22,221 @@ use rayon::prelude::*;
 use crate::Result;
 
 pub fn output_results(
-    converted_args: ConvertedArgs,
+    converted_args: &ConvertedArgs,
     min_severity: Severity,
     aggregators: &mut Vec<Box<dyn Aggregator>>,
     filters: &Vec<Box<dyn Filter>>,
 ) -> Result<()> {
     let min_severity_num: i32 = min_severity.into();
 
-    for file_with_path in converted_args.files {
+    for path in &converted_args.file_list {
         if converted_args.verbose {
-            debug!("Processing file: {}", file_with_path.path.to_str().unwrap());
+            debug!("Processing file: {}", path.display());
         }
-
-        let mut filter_container = FilterContainer {
-            filters: vec![],
-            custom_filters: filters,
-            min_severity: min_severity_num,
-            begin: converted_args.begin,
-            end: converted_args.end,
-            format: Format::from_file_extension(&file_with_path.path.to_string_lossy()),
-        };
 
         let timing = Instant::now();
+        let extension = path.extension().and_then(|ext| ext.to_str());
 
-        let mmap = unsafe { MmapOptions::new().map(&file_with_path.file)? };
-        let bytes: &[u8] = &mmap;
-
-        if let Some(mask) = &converted_args.mask {
-            let mask_filter = Box::new(FilterContains::new(mask.clone()));
-            filter_container.filters.push(mask_filter);
+        if extension.is_some_and(|ext| ext.eq_ignore_ascii_case("gz")) {
+            process_gzip(path, converted_args, min_severity_num, aggregators, filters)?;
+        } else if extension.is_some_and(|ext| ext.eq_ignore_ascii_case("zip")) {
+            process_zip(path, converted_args, min_severity_num, aggregators, filters)?;
+        } else {
+            process_mapped_file(path, converted_args, min_severity_num, aggregators, filters)?;
         }
 
-        debug!("File did read in: {:?}", timing.elapsed());
-
-        if converted_args.before_context > 0 || converted_args.after_context > 0 {
-            process_with_context(
-                bytes,
-                &filter_container,
-                aggregators,
-                converted_args.before_context,
-                converted_args.after_context,
-            )?;
-            continue;
+        for aggregator in &mut *aggregators {
+            aggregator.print();
         }
+        debug!(
+            "Finished processing {} in: {:?}",
+            path.display(),
+            timing.elapsed()
+        );
+    }
+    Ok(())
+}
 
-        process_parallel(
+fn process_mapped_file(
+    path: &Path,
+    args: &ConvertedArgs,
+    min_severity: i32,
+    aggregators: &mut Vec<Box<dyn Aggregator>>,
+    custom_filters: &Vec<Box<dyn Filter>>,
+) -> Result<()> {
+    let timing = Instant::now();
+    let file = File::open(path)?;
+    let mmap = unsafe { MmapOptions::new().map(&file)? };
+    let bytes: &[u8] = &mmap;
+    let filter_container =
+        create_filter_container(&path.to_string_lossy(), args, min_severity, custom_filters);
+
+    debug!("File did read in: {:?}", timing.elapsed());
+
+    if args.before_context > 0 || args.after_context > 0 {
+        process_with_context(
             bytes,
             &filter_container,
             aggregators,
-            converted_args.print_details,
-            timing,
+            args.before_context,
+            args.after_context,
+        )
+    } else {
+        process_parallel(bytes, &filter_container, aggregators, args.print_details)
+    }
+}
+
+fn process_gzip(
+    path: &Path,
+    args: &ConvertedArgs,
+    min_severity: i32,
+    aggregators: &mut Vec<Box<dyn Aggregator>>,
+    custom_filters: &Vec<Box<dyn Filter>>,
+) -> Result<()> {
+    let file = File::open(path)?;
+    let decoder = MultiGzDecoder::new(BufReader::new(file));
+    let uncompressed_name = path
+        .file_stem()
+        .map_or_else(|| path.to_string_lossy(), |stem| stem.to_string_lossy());
+    let filter_container =
+        create_filter_container(&uncompressed_name, args, min_severity, custom_filters);
+    process_stream(decoder, &filter_container, aggregators, args)
+}
+
+fn process_zip(
+    path: &Path,
+    args: &ConvertedArgs,
+    min_severity: i32,
+    aggregators: &mut Vec<Box<dyn Aggregator>>,
+    custom_filters: &Vec<Box<dyn Filter>>,
+) -> Result<()> {
+    let file = File::open(path)?;
+    let mut archive = ZipArchive::new(file)?;
+
+    for index in 0..archive.len() {
+        let entry = archive.by_index(index)?;
+        if entry.is_dir() {
+            continue;
+        }
+
+        let entry_name = entry.name().to_owned();
+        if args.verbose {
+            debug!("Processing ZIP member: {entry_name}");
+        }
+        let filter_container =
+            create_filter_container(&entry_name, args, min_severity, custom_filters);
+        process_stream(entry, &filter_container, aggregators, args)?;
+    }
+
+    Ok(())
+}
+
+fn create_filter_container<'a>(
+    file_name: &str,
+    args: &ConvertedArgs,
+    min_severity: i32,
+    custom_filters: &'a Vec<Box<dyn Filter + 'a>>,
+) -> FilterContainer<'a> {
+    let mut filters: Vec<Box<dyn Filter>> = Vec::new();
+    if let Some(mask) = &args.mask {
+        filters.push(Box::new(FilterContains::new(mask.clone())));
+    }
+
+    FilterContainer {
+        filters,
+        custom_filters,
+        min_severity,
+        begin: args.begin,
+        end: args.end,
+        format: Format::from_file_extension(file_name),
+    }
+}
+
+fn process_stream<R: Read>(
+    reader: R,
+    filters: &FilterContainer,
+    aggregators: &mut Vec<Box<dyn Aggregator>>,
+    args: &ConvertedArgs,
+) -> Result<()> {
+    let mut reader = BufReader::new(reader);
+    let mut line = Vec::new();
+    let mut record = Vec::new();
+    let mut before_buf: std::collections::VecDeque<Vec<u8>> = std::collections::VecDeque::new();
+    let mut after_remaining = 0;
+
+    loop {
+        line.clear();
+        let bytes_read = reader.read_until(b'\n', &mut line)?;
+        if bytes_read > 0 && is_record_start(&line) && !record.is_empty() {
+            process_stream_record(
+                &record,
+                filters,
+                aggregators,
+                args,
+                &mut before_buf,
+                &mut after_remaining,
+            )?;
+            record.clear();
+        }
+
+        if bytes_read == 0 {
+            break;
+        }
+        record.extend_from_slice(&line);
+    }
+
+    if !record.is_empty() {
+        process_stream_record(
+            &record,
+            filters,
+            aggregators,
+            args,
+            &mut before_buf,
+            &mut after_remaining,
         )?;
+    }
+    Ok(())
+}
+
+fn process_stream_record(
+    record: &[u8],
+    filters: &FilterContainer,
+    aggregators: &mut Vec<Box<dyn Aggregator>>,
+    args: &ConvertedArgs,
+    before_buf: &mut std::collections::VecDeque<Vec<u8>>,
+    after_remaining: &mut usize,
+) -> Result<()> {
+    let with_context = args.before_context > 0 || args.after_context > 0;
+    if !with_context {
+        let mut printed = Vec::new();
+        filter_record(
+            record,
+            filters,
+            aggregators,
+            args.print_details,
+            &mut printed,
+        )?;
+        for (_, text) in printed {
+            println!("{text}");
+        }
+        return Ok(());
+    }
+
+    if let Some((severity, log_time)) = record_passes(record, filters) {
+        for previous in before_buf.drain(..) {
+            print!("{}", String::from_utf8_lossy(&previous));
+        }
+        print!("{}", String::from_utf8_lossy(record));
+        aggragate_record(aggregators, record, &filters.format, severity, log_time)?;
+        *after_remaining = args.after_context;
+    } else if *after_remaining > 0 {
+        print!("{}", String::from_utf8_lossy(record));
+        *after_remaining -= 1;
+    } else if args.before_context > 0 {
+        before_buf.push_back(record.to_vec());
+        while before_buf.len() > args.before_context {
+            before_buf.pop_front();
+        }
     }
     Ok(())
 }
@@ -147,9 +318,6 @@ fn process_with_context(
             }
         }
     }
-    for agg in &mut *aggregators {
-        agg.print();
-    }
     Ok(())
 }
 
@@ -160,10 +328,10 @@ fn process_parallel(
     filter_container: &FilterContainer,
     aggregators: &mut Vec<Box<dyn Aggregator>>,
     print_details: bool,
-    timing: Instant,
 ) -> Result<()> {
     type Partial = (Vec<Box<dyn Aggregator>>, Vec<(DateTime<Local>, String)>);
 
+    let timing = Instant::now();
     let ranges = compute_ranges(bytes);
 
     let partials: Result<Vec<Partial>> = ranges
@@ -225,9 +393,6 @@ fn process_parallel(
         for (_, text) in printed {
             println!("{text}");
         }
-    }
-    for agg in &mut *aggregators {
-        agg.print();
     }
     debug!("Finished aggregating in: {:?}", timing.elapsed());
     Ok(())
