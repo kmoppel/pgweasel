@@ -45,14 +45,14 @@ pub fn output_results(
             process_mapped_file(path, converted_args, min_severity_num, aggregators, filters)?;
         }
 
-        for aggregator in &mut *aggregators {
-            aggregator.print();
-        }
         debug!(
             "Finished processing {} in: {:?}",
             path.display(),
             timing.elapsed()
         );
+    }
+    for aggregator in &mut *aggregators {
+        aggregator.print();
     }
     Ok(())
 }

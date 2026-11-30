@@ -17,6 +17,21 @@ pub enum Severity {
 }
 
 impl Severity {
+    pub const ALL: [Self; 12] = [
+        Self::Debug5,
+        Self::Debug4,
+        Self::Debug3,
+        Self::Debug2,
+        Self::Debug1,
+        Self::Log,
+        Self::Info,
+        Self::Notice,
+        Self::Warning,
+        Self::Error,
+        Self::Fatal,
+        Self::Panic,
+    ];
+
     pub fn from_csv_string(str: &str) -> Self {
         if str.contains(",LOG,") {
             return Severity::Log;

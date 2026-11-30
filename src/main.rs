@@ -44,7 +44,7 @@ use log::{debug, error};
 use crate::{
     aggregators::{
         Aggregator, ConnectionsAggregator, ErrorFrequencyAggregator, ErrorHistogramAggregator,
-        TopSlowQueries,
+        StatsAggregator, TopSlowQueries,
     },
     convert_args::ConvertedArgs,
     filters::{Filter, FilterSlow},
@@ -106,7 +106,17 @@ fn main() -> Result<()> {
             filters.push(Box::new(crate::filters::FilterContainsCi::new(term)));
             output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }
-        Some(("peaks" | "stats", _)) => {
+        Some(("stats", _)) => {
+            aggregators.push(Box::new(StatsAggregator::new()));
+            converted_args.print_details = false;
+            output_results(
+                &converted_args,
+                Severity::Debug5,
+                &mut aggregators,
+                &filters,
+            )?;
+        }
+        Some(("peaks", _)) => {
             error!("Not implemented");
         }
         Some(("slow", sub_matches)) => {

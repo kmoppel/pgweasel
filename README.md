@@ -100,7 +100,13 @@ These flags work with any subcommand:
 
 ### stats
 
-- [ ] `pgweasel stats $LOG` Summary of log events - counts / frequency of errors, connections, checkpoints, autovacuums
+- [x] `pgweasel stats $LOG(s)` - Summarize all log records, including:
+  - event totals and counts by severity
+  - first and last event times and events per minute
+  - connections and disconnections
+  - query-duration quantiles (0.50, 0.90, and 0.99)
+  - timed and forced checkpoints, plus the longest checkpoint
+  - autovacuum and autoanalyze counts and longest durations by table
 
 ### system
 
