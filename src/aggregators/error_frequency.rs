@@ -18,6 +18,17 @@ impl ErrorFrequencyAggregator {
             limit,
         }
     }
+
+    fn top_entries(&self) -> Vec<(&str, u64)> {
+        let mut entries: Vec<_> = self
+            .counts
+            .iter()
+            .map(|(message, count)| (message.as_str(), *count))
+            .collect();
+        entries.sort_unstable_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+        entries.truncate(self.limit);
+        entries
+    }
 }
 
 impl Aggregator for ErrorFrequencyAggregator {
@@ -50,28 +61,11 @@ impl Aggregator for ErrorFrequencyAggregator {
         for (msg, count) in &other.counts {
             *self.counts.entry(msg.clone()).or_insert(0) += count;
         }
-
-        /* Enforce top-N limit */
-        while self.counts.len() > self.limit {
-            if let Some((least_key, _)) = self
-                .counts
-                .iter()
-                .min_by_key(|(_, count)| *count)
-                .map(|(k, v)| (k.clone(), *v))
-            {
-                self.counts.remove(&least_key);
-            }
-        }
     }
 
     fn print(&mut self) {
-        let mut entries: Vec<_> = self.counts.iter().collect();
-
-        // Sort descending by frequency
-        entries.sort_by(|a, b| b.1.cmp(a.1));
-
         println!("Most frequent error messages:");
-        for (msg, count) in entries {
+        for (msg, count) in self.top_entries() {
             println!("{count:>6}  {msg}");
         }
     }
@@ -82,5 +76,52 @@ impl Aggregator for ErrorFrequencyAggregator {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merge_preserves_counts_for_global_top_n() {
+        let mut aggregate = ErrorFrequencyAggregator::new(1);
+        let first_worker = ErrorFrequencyAggregator {
+            counts: HashMap::from([
+                ("global winner".to_string(), 2),
+                ("local leader".to_string(), 4),
+            ]),
+            limit: 1,
+        };
+        let second_worker = ErrorFrequencyAggregator {
+            counts: HashMap::from([("global winner".to_string(), 3)]),
+            limit: 1,
+        };
+
+        aggregate.merge_box(&first_worker);
+        aggregate.merge_box(&second_worker);
+
+        assert_eq!(
+            aggregate.counts.get("global winner"),
+            Some(&5),
+            "counts from separate workers must be merged before trimming"
+        );
+        assert_eq!(aggregate.top_entries(), vec![("global winner", 5)]);
+    }
+
+    #[test]
+    fn merge_keeps_high_cardinality_counts_untrimmed() {
+        let mut aggregate = ErrorFrequencyAggregator::new(2);
+        let worker = ErrorFrequencyAggregator {
+            counts: (0..10_000)
+                .map(|index| (format!("message {index}"), 1))
+                .collect(),
+            limit: 2,
+        };
+
+        aggregate.merge_box(&worker);
+
+        assert_eq!(aggregate.counts.len(), 10_000);
+        assert_eq!(aggregate.top_entries().len(), 2);
     }
 }

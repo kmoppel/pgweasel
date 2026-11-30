@@ -225,6 +225,39 @@ fn simple_filter_with_top_max_subcommand_contains_same_max() {
 }
 
 #[test]
+fn top_uses_counts_from_all_parallel_workers() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = Builder::new().suffix(".log").tempfile()?;
+    for second in 0..6 {
+        writeln!(
+            file,
+            "2025-05-22 15:15:{second:02}.000 UTC ERROR:  worker-local leader"
+        )?;
+    }
+
+    writeln!(file, "2025-05-22 15:15:06.000 UTC ERROR:  global leader")?;
+    writeln!(file, "2025-05-22 15:15:07.000 UTC ERROR:  global leader")?;
+    writeln!(file, "{}", "continuation".repeat(250))?;
+    for second in 8..13 {
+        writeln!(
+            file,
+            "2025-05-22 15:15:{second:02}.000 UTC ERROR:  global leader"
+        )?;
+    }
+    file.flush()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .env("RAYON_NUM_THREADS", "2")
+        .args(["err", "top", "--max", "1"])
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("7  global leader"))
+        .stdout(predicates::str::contains("worker-local leader").not());
+
+    Ok(())
+}
+
+#[test]
 fn simple_filter_with_hist_subcommand() {
     let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
 
