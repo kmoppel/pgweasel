@@ -1,5 +1,6 @@
 use assert_cmd::cargo;
 use assert_cmd::prelude::*;
+use std::io::Write;
 use std::process::Command;
 
 #[test]
@@ -39,14 +40,14 @@ fn connections_output_sorted_by_count() -> Result<(), Box<dyn std::error::Error>
             .unwrap_or(after_header.len());
         let section_text = &after_header[..section_end];
 
-        let counts: Vec<u16> = section_text
+        let counts: Vec<u64> = section_text
             .lines()
             .filter_map(|line| {
                 let trimmed = line.trim();
                 if trimmed.is_empty() {
                     return None;
                 }
-                trimmed.split_whitespace().next()?.parse::<u16>().ok()
+                trimmed.split_whitespace().next()?.parse::<u64>().ok()
             })
             .collect();
 
@@ -61,6 +62,28 @@ fn connections_output_sorted_by_count() -> Result<(), Box<dyn std::error::Error>
             );
         }
     }
+
+    Ok(())
+}
+
+#[test]
+fn connection_counts_exceed_u16_range() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = tempfile::Builder::new().suffix(".log").tempfile()?;
+    let line = b"2025-05-21 11:00:00 UTC [1] LOG:  connection received: host=127.0.0.1 port=5432\n";
+    for _ in 0..=u16::MAX {
+        file.write_all(line)?;
+    }
+    file.flush()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["conn"])
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains(
+            "Total connection attempts: 65536",
+        ))
+        .stdout(predicates::str::contains("65536  127.0.0.1"));
 
     Ok(())
 }

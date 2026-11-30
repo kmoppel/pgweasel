@@ -6,15 +6,15 @@ use crate::{aggregators::Aggregator, error::Result, format::Format, severity::Se
 
 #[derive(Clone, Debug, Default)]
 pub struct ConnectionsAggregator {
-    total_connection_attempts: u16,
-    total_authenticated: u16,
-    total_authenticated_ssl: u16,
-    connection_failures: u16,
-    connections_by_host: HashMap<String, u16>,
-    connections_by_database: HashMap<String, u16>,
-    connections_by_user: HashMap<String, u16>,
-    connections_by_appname: HashMap<String, u16>,
-    connection_attempts_by_time_bucket: HashMap<String, u16>,
+    total_connection_attempts: u64,
+    total_authenticated: u64,
+    total_authenticated_ssl: u64,
+    connection_failures: u64,
+    connections_by_host: HashMap<String, u64>,
+    connections_by_database: HashMap<String, u64>,
+    connections_by_user: HashMap<String, u64>,
+    connections_by_appname: HashMap<String, u64>,
+    connection_attempts_by_time_bucket: HashMap<String, u64>,
     bucket_interval: Duration,
 }
 
