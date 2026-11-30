@@ -216,8 +216,8 @@ fn process_stream_record(
             args.print_details,
             &mut printed,
         )?;
-        for (_, text) in printed {
-            println!("{text}");
+        for record in printed {
+            println!("{}", String::from_utf8_lossy(record));
         }
         return Ok(());
     }
@@ -337,17 +337,17 @@ fn process_parallel(
     aggregators: &mut Vec<Box<dyn Aggregator>>,
     print_details: bool,
 ) -> Result<()> {
-    type Partial = (Vec<Box<dyn Aggregator>>, Vec<(DateTime<Local>, String)>);
+    type Partial<'a> = (Vec<Box<dyn Aggregator>>, Vec<&'a [u8]>);
 
     let timing = Instant::now();
     let ranges = compute_ranges(bytes);
 
-    let partials: Result<Vec<Partial>> = ranges
+    let partials: Result<Vec<Partial<'_>>> = ranges
         .par_iter()
-        .map(|range| -> Result<Partial> {
+        .map(|range| -> Result<Partial<'_>> {
             let mut local_aggregators: Vec<Box<dyn Aggregator>> =
                 aggregators.iter().map(|a| a.boxed_clone()).collect();
-            let mut printed: Vec<(DateTime<Local>, String)> = Vec::new();
+            let mut printed = Vec::new();
 
             let slice = &bytes[range.clone()];
 
@@ -388,18 +388,14 @@ fn process_parallel(
 
     debug!("Finished output in: {:?}", timing.elapsed());
     let partials = partials?;
-    let mut printed: Vec<(DateTime<Local>, String)> = Vec::new();
     for (partial_aggregators, partial_printed) in partials {
         for (i, aggregator) in partial_aggregators.into_iter().enumerate() {
             aggregators[i].merge_box(aggregator.as_ref());
         }
-        printed.extend(partial_printed);
-    }
-    if print_details {
-        // Stable sort keeps records with equal timestamps in file order.
-        printed.sort_by_key(|entry| entry.0);
-        for (_, text) in printed {
-            println!("{text}");
+        if print_details {
+            for record in partial_printed {
+                println!("{}", String::from_utf8_lossy(record));
+            }
         }
     }
     debug!("Finished aggregating in: {:?}", timing.elapsed());
@@ -416,12 +412,12 @@ struct FilterContainer<'a> {
 }
 
 #[inline]
-fn filter_record(
-    record: &[u8],
+fn filter_record<'a>(
+    record: &'a [u8],
     filters: &FilterContainer,
     local_aggregators: &mut Vec<Box<dyn Aggregator>>,
     print: bool,
-    printed: &mut Vec<(DateTime<Local>, String)>,
+    printed: &mut Vec<&'a [u8]>,
 ) -> Result<()> {
     for filter in &filters.filters {
         if !filter.matches(record, &filters.format) {
@@ -460,7 +456,7 @@ fn filter_record(
     )?;
 
     if print {
-        printed.push((log_time_local, text.to_string()));
+        printed.push(record);
     }
     Ok(())
 }

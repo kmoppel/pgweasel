@@ -278,39 +278,32 @@ fn simple_filter_with_hist_subcommand() {
 }
 
 #[test]
-fn error_output_sorted_by_timestamp() {
-    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+fn error_output_preserves_file_order_across_workers() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = Builder::new().suffix(".log").tempfile()?;
+    writeln!(
+        file,
+        "2025-05-22 15:15:10.392 UTC ERROR:  first record in file"
+    )?;
+    writeln!(
+        file,
+        "2025-05-22 15:15:09.392 UTC ERROR:  second record in file"
+    )?;
+    file.flush()?;
 
-    // The records in debian_default2.log are deliberately out of order in the
-    // file, so a correct sort must reorder them by leading timestamp.
-    let output = cmd
-        .args(["err", "./tests/files/debian_default2.log"])
+    let output = Command::new(cargo::cargo_bin!("pgweasel"))
+        .env("RAYON_NUM_THREADS", "2")
+        .args(["err", file.path().to_str().unwrap()])
         .assert()
         .success()
         .get_output()
         .stdout
         .clone();
-    let stdout = String::from_utf8(output).unwrap();
+    let stdout = String::from_utf8(output)?;
+    let first = stdout.find("first record in file").unwrap();
+    let second = stdout.find("second record in file").unwrap();
 
-    // Collect the leading "YYYY-MM-DD HH:MM:SS.mmm" timestamp of every record.
-    let timestamps: Vec<&str> = stdout
-        .lines()
-        .filter(|line| line.len() >= 23 && line.as_bytes()[4] == b'-')
-        .map(|line| &line[..23])
-        .collect();
-
-    assert!(
-        timestamps.len() > 1,
-        "expected multiple error records, got {}",
-        timestamps.len()
-    );
-
-    let mut sorted = timestamps.clone();
-    sorted.sort_unstable();
-    assert_eq!(
-        timestamps, sorted,
-        "error output was not sorted by timestamp"
-    );
+    assert!(first < second, "detail output changed file order: {stdout}");
+    Ok(())
 }
 
 #[test]
