@@ -83,6 +83,33 @@ fn error_multiline_csv() {
 }
 
 #[test]
+fn multiline_log_with_many_continuation_lines() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = Builder::new().suffix(".log").tempfile()?;
+    writeln!(
+        file,
+        "2025-05-22 15:15:09.392 UTC ERROR:  first multiline error"
+    )?;
+    for index in 0..2_000 {
+        writeln!(file, "continuation line {index}")?;
+    }
+    writeln!(
+        file,
+        "2025-05-22 15:15:10.392 UTC ERROR:  second multiline error"
+    )?;
+    file.flush()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .arg("err")
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("first multiline error"))
+        .stdout(predicates::str::contains("second multiline error"));
+
+    Ok(())
+}
+
+#[test]
 fn simple_error_filter_with_begin_min() -> Result<(), Box<dyn std::error::Error>> {
     let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
 

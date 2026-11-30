@@ -245,39 +245,47 @@ fn process_stream_record(
 /// forward to the start of the next log record so records are never split.
 fn compute_ranges(bytes: &[u8]) -> Vec<std::ops::Range<usize>> {
     let num_threads = rayon::current_num_threads();
-    let chunk_size = bytes.len() / num_threads;
+    compute_ranges_with_chunk_size(bytes, (bytes.len() / num_threads).max(1))
+}
 
+fn compute_ranges_with_chunk_size(bytes: &[u8], chunk_size: usize) -> Vec<std::ops::Range<usize>> {
     let mut ranges = Vec::new();
     let mut start = 0;
 
     while start < bytes.len() {
-        let mut end = (start + chunk_size).min(bytes.len());
-
-        // Move end forward until a timestamp-starting line
-        if end < bytes.len() {
-            while end < bytes.len() {
-                if bytes[end] == b'\n' {
-                    let next = end + 1;
-                    if next < bytes.len() {
-                        let line_end = bytes[next..]
-                            .iter()
-                            .position(|&b| (b == b'\n') && (b == b'\r'))
-                            .map_or(bytes.len(), |p| next + p);
-
-                        if is_record_start(&bytes[next..line_end]) {
-                            break;
-                        }
-                    }
-                }
-                end += 1;
-            }
-        }
+        let candidate = (start + chunk_size).min(bytes.len());
+        let end = if candidate == bytes.len() {
+            bytes.len()
+        } else {
+            next_record_boundary(bytes, candidate)
+        };
 
         ranges.push(start..end);
-        start = end + 1;
+        start = if end == bytes.len() { end } else { end + 1 };
     }
 
     ranges
+}
+
+fn next_record_boundary(bytes: &[u8], from: usize) -> usize {
+    let mut search_from = from;
+
+    while let Some(offset) = memchr::memchr(b'\n', &bytes[search_from..]) {
+        let newline = search_from + offset;
+        let line_start = newline + 1;
+        if line_start == bytes.len() {
+            return bytes.len();
+        }
+
+        let line_end = memchr::memchr(b'\n', &bytes[line_start..])
+            .map_or(bytes.len(), |offset| line_start + offset);
+        if is_record_start(&bytes[line_start..line_end]) {
+            return newline;
+        }
+        search_from = line_end;
+    }
+
+    bytes.len()
 }
 
 /// Single-threaded path used when `-A`/`-B`/`-C` context lines are requested:
@@ -539,5 +547,28 @@ mod test {
     fn test_record_start() {
         let line = b"2025-05-21 11:01:20 UTC-682db26c.535-LOG:  disconnection: session time: 0:00:20.034 user=azuresu database=azure_maintenance host=127.0.0.1 port=55304";
         assert!(is_record_start(line));
+    }
+
+    #[test]
+    fn ranges_skip_multiline_continuations_until_next_record() {
+        let bytes = concat!(
+            "2025-05-21 11:01:20 UTC ERROR: first\n",
+            "continuation one\r\n",
+            "continuation two\n",
+            "2025-05-21 11:01:21 UTC ERROR: second\n",
+        )
+        .as_bytes();
+
+        let ranges = compute_ranges_with_chunk_size(bytes, 10);
+
+        assert_eq!(ranges.len(), 2);
+        assert_eq!(
+            &bytes[ranges[0].clone()],
+            b"2025-05-21 11:01:20 UTC ERROR: first\ncontinuation one\r\ncontinuation two"
+        );
+        assert_eq!(
+            &bytes[ranges[1].clone()],
+            b"2025-05-21 11:01:21 UTC ERROR: second\n"
+        );
     }
 }
