@@ -127,11 +127,9 @@ impl Aggregator for AutovacuumAggregator {
 }
 
 fn is_autovacuum_record(record: &[u8], fmt: &Format) -> bool {
-    const MESSAGE_START: &[u8] = b"automatic vacuum of table ";
-
     if fmt
         .message_from_bytes(record)
-        .is_some_and(|message| message.starts_with(MESSAGE_START))
+        .is_some_and(is_autovacuum_message)
     {
         return true;
     }
@@ -150,7 +148,12 @@ fn is_autovacuum_record(record: &[u8], fmt: &Format) -> bool {
         .iter()
         .position(|byte| !byte.is_ascii_whitespace())
         .unwrap_or(message.len());
-    message[start..].starts_with(MESSAGE_START)
+    is_autovacuum_message(&message[start..])
+}
+
+fn is_autovacuum_message(message: &[u8]) -> bool {
+    message.starts_with(b"automatic vacuum of table ")
+        || message.starts_with(b"automatic aggressive vacuum of table ")
 }
 
 #[derive(Clone, Copy, Debug, Default)]

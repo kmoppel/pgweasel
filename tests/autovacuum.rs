@@ -90,6 +90,29 @@ fn reports_no_positive_minimum_when_all_values_are_zero() -> Result<(), Box<dyn 
 }
 
 #[test]
+fn includes_aggressive_autovacuum_elapsed_time() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = tempfile::Builder::new().suffix(".log").tempfile()?;
+    file.write_all(
+        br#"2025-08-29 14:42:37.308 CEST [1] LOG:  automatic aggressive vacuum of table "public.items": index scans: 1
+        system usage: CPU: user: 55.66 s, system: 24.39 s, elapsed: 287.35 s
+"#,
+    )?;
+    file.flush()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .arg("av")
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("Autovacuum records: 1"))
+        .stdout(predicates::str::contains(
+            "Elapsed time: average 287.350 s, maximum 287.350 s",
+        ));
+
+    Ok(())
+}
+
+#[test]
 fn handles_records_without_optional_io_timings() -> Result<(), Box<dyn std::error::Error>> {
     let mut file = tempfile::Builder::new().suffix(".log").tempfile()?;
     file.write_all(
