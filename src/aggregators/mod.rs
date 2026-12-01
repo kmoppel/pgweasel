@@ -1,3 +1,4 @@
+mod autovacuum;
 mod connections;
 mod error_frequency;
 mod error_histogram;
@@ -6,6 +7,7 @@ mod top_slow_query;
 
 use std::any::Any;
 
+pub use autovacuum::AutovacuumAggregator;
 use chrono::{DateTime, Local};
 pub use connections::ConnectionsAggregator;
 pub use error_frequency::ErrorFrequencyAggregator;

@@ -43,8 +43,8 @@ use log::{debug, error};
 
 use crate::{
     aggregators::{
-        Aggregator, ConnectionsAggregator, ErrorFrequencyAggregator, ErrorHistogramAggregator,
-        StatsAggregator, TopSlowQueries,
+        Aggregator, AutovacuumAggregator, ConnectionsAggregator, ErrorFrequencyAggregator,
+        ErrorHistogramAggregator, StatsAggregator, TopSlowQueries,
     },
     convert_args::ConvertedArgs,
     filters::{Filter, FilterSlow},
@@ -96,6 +96,11 @@ fn main() -> Result<()> {
         }
         Some(("connections", _)) => {
             aggregators.push(Box::new(ConnectionsAggregator::new()));
+            converted_args.print_details = false;
+            output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
+        }
+        Some(("autovacuum", _)) => {
+            aggregators.push(Box::new(AutovacuumAggregator::new()));
             converted_args.print_details = false;
             output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }

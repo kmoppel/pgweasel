@@ -76,6 +76,13 @@ pub fn cli() -> Command {
                 .args_conflicts_with_subcommands(true)
         )
         .subcommand(
+            Command::new("autovacuum")
+                .alias("av")
+                .about("Summarize I/O, buffer, and WAL statistics from automatic vacuum records")
+                .args(filelist_args())
+                .args_conflicts_with_subcommands(true)
+        )
+        .subcommand(
             Command::new("stats")
                 .about("Summary of log events - counts / frequency of errors, connections, checkpoints, autovacuums")
                 .args_conflicts_with_subcommands(true)

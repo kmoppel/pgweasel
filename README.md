@@ -112,6 +112,10 @@ These flags work with any subcommand:
 
 - [x] `pgweasel system testdata/debian_default.log` Show lifecycle / Postgres internal events, i.e. autovacuum, replication, extensions, config changes etc
 
+### autovacuum
+
+- [x] `pgweasel autovacuum $LOG(s)` (`av`) - Summarize average, minimum, and maximum I/O timings and rates, buffer usage, and WAL usage for automatic vacuum records.
+
 ### connections
 
 - [x] `pgweasel connections ./tests/files/azure_connections.log` Show connections counts by total, db, user, application name. Assumes log_connections enabled. Output is sorted by count descending.
