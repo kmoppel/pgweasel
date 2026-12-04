@@ -109,3 +109,41 @@ fn slow_handles_non_utf8_records() {
         .success()
         .stdout(predicates::str::contains("duration: 2000.000 ms"));
 }
+
+/// Time filters are global, so they also work after the subcommand.
+#[test]
+fn slow_time_window_flags_after_subcommand() {
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    cmd.env("TZ", "UTC")
+        .args([
+            "slow",
+            "1ms",
+            "-b",
+            "2025-05-21 11:01:00",
+            "-e",
+            "2025-05-21 11:02:00",
+            "./tests/files/duration.log",
+        ])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("2025-05-21 11:01:10"))
+        .stdout(predicates::str::contains("2025-05-21 11:00:40").not());
+}
+
+#[test]
+fn slow_mask_flag_after_subcommand() {
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    cmd.args([
+        "slow",
+        "1ms",
+        "-m",
+        "2025-05-21 11:00:40",
+        "./tests/files/duration.log",
+    ])
+    .assert()
+    .success()
+    .stdout(predicates::str::contains("2025-05-21 11:00:40"))
+    .stdout(predicates::str::contains("2025-05-21 11:01:10").not());
+}

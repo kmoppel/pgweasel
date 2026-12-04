@@ -80,7 +80,7 @@ These flags work with any subcommand:
 
 - [x] `pgweasel errors hist $LOG` - Show a basic vertical histogram of error counts. Default --bucket=1h
 
-- [x] `pgweasel errors hist -b 3m -l debug5 $LOG` - Show a histogram for all events, not only errors, using --bucket=3m
+- [x] `pgweasel errors hist --bucket 3m -l debug5 $LOG` - Show a histogram for all events, not only errors, using --bucket=3m
 
 ### locks
 

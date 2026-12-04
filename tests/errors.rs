@@ -264,7 +264,7 @@ fn simple_filter_with_hist_subcommand() {
     cmd.args([
         "err",
         "hist",
-        "-b",
+        "--bucket",
         "1s",
         "-l",
         "debug5",
@@ -368,4 +368,23 @@ fn begin_end_compare_utc_log_against_local_bounds() {
         .success()
         .stdout(predicates::str::contains("inside window"))
         .stdout(predicates::str::contains("outside window").not());
+}
+
+/// `-m` is the global timestamp mask, also after `err top`; `--max` has no short.
+#[test]
+fn err_top_mask_flag_after_subcommand() {
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    cmd.args([
+        "err",
+        "top",
+        "--max",
+        "5",
+        "-m",
+        "2099-01-01",
+        "./tests/files/csvlog1.csv",
+    ])
+    .assert()
+    .success()
+    .stdout(predicates::str::contains("ERROR").not());
 }

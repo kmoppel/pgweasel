@@ -9,9 +9,9 @@ pub fn cli() -> Command {
         .about("A PostgreSQL log parser")
         .version("0.1")
         .arg(arg!(--debug <DEBUG>).short('d').help("Verbose. Show debug information").action(ArgAction::SetTrue))
-        .arg(arg!(--mask <MASK>).short('m').help("Postgres log timestamp mask (e.g. \"2025-05-21 12:57\" - will show all events at 12:57)"))
-        .arg(arg!(--begin <BEGIN>).short('b'))
-        .arg(arg!(--end <END>).short('e'))
+        .arg(arg!(--mask <MASK>).short('m').global(true).help("Postgres log timestamp mask (e.g. \"2025-05-21 12:57\" - will show all events at 12:57)"))
+        .arg(arg!(--begin <BEGIN>).short('b').global(true))
+        .arg(arg!(--end <END>).short('e').global(true))
         .arg(
             arg!(--context <NUM>)
                 .short('C')
@@ -116,7 +116,6 @@ fn errors_command() -> Command {
                 .args(level_args())
                 .arg(
                     arg!(--max <MAX>)
-                        .short('m')
                         .help("Max number of top errors to show (default 20)")
                         .value_parser(value_parser!(usize))
                         .default_value("20"),
@@ -130,7 +129,6 @@ fn errors_command() -> Command {
                 .args(level_args())
                 .arg(
                     arg!(--bucket <INTERVAL>)
-                        .short('b')
                         .help("Interval for histogram buckets, e.g. 10s, 1m, 1h. Defaults to 1h")
                         .value_parser(value_parser!(String))
                         .default_value("1h"),

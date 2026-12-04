@@ -43,7 +43,8 @@ fn slow_command_help_contains_treshold() {
     cmd.args(["slow", "--help"])
         .assert()
         .success()
-        .stdout(predicates::str::contains("slow <TRESHOLD>"));
+        .stdout(predicates::str::contains("slow [OPTIONS] <TRESHOLD>"))
+        .stdout(predicates::str::contains("--begin <BEGIN>"));
 }
 
 #[test]
