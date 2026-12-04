@@ -82,7 +82,7 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel -m "2025-05-21 13:00:00" errors -l log testdata/csvlog_pg14.csv` - Show LOG entries with timestamp begining with '2025-05-21 13:00:00'
 
-- [x] `pgweasel -m "2025-05-21 13:00:00" errors -l log testdata/csvlog1.csv.gz` - Show LOG entries with timestamp begining with '2025-05-21 13:00:00'
+- [x] `pgweasel -m "2025-05-08 12:25:47" errors -l log testdata/csvlog1.csv.gz` - Show LOG entries with timestamp begining with '2025-05-08 12:25:47'
 
 - [x] `pgweasel errors --debug $LOG(s)` - Show LOG entries with debug info including execution time.
 
