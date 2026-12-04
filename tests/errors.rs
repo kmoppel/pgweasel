@@ -342,3 +342,30 @@ fn panic_severity_included_in_error_output() -> Result<(), Box<dyn std::error::E
 
     Ok(())
 }
+
+/// Log timestamps carry their own timezone; a UTC log must be compared with
+/// `--begin`/`--end` (given here in EET/EEST) by instant, not by wall clock.
+#[test]
+fn begin_end_compare_utc_log_against_local_bounds() {
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    let content = "2025-05-08 09:24:37.500 UTC [1]: [1-1] db=app,user=app ERROR:  inside window\n\
+                   2025-05-08 12:24:37.500 UTC [1]: [2-1] db=app,user=app ERROR:  outside window\n";
+    let mut tmp = Builder::new().suffix(".log").tempfile().unwrap();
+    write!(tmp, "{content}").unwrap();
+    tmp.flush().unwrap();
+
+    cmd.env("TZ", "Europe/Riga")
+        .args([
+            "-b",
+            "2025-05-08 12:24:37.000",
+            "-e",
+            "2025-05-08 12:24:37.999",
+            "err",
+            tmp.path().to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("inside window"))
+        .stdout(predicates::str::contains("outside window").not());
+}

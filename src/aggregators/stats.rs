@@ -1,13 +1,6 @@
-use std::{
-    any::Any,
-    collections::HashMap,
-    sync::{LazyLock, Mutex},
-    time::Duration,
-};
+use std::{any::Any, time::Duration};
 
-use chrono::{
-    DateTime, Datelike, FixedOffset, Local, LocalResult, NaiveDateTime, Offset, TimeZone, Timelike,
-};
+use chrono::{DateTime, Local};
 use chrono_tz::Tz;
 use memchr::memmem;
 
@@ -15,10 +8,6 @@ use crate::{
     aggregators::Aggregator, duration::extract_duration, error::Result, format::Format,
     severity::Severity,
 };
-
-type OffsetCacheKey = (String, i32, u32, u32, u32);
-static TIMEZONE_OFFSETS: LazyLock<Mutex<HashMap<OffsetCacheKey, Option<i32>>>> =
-    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 #[derive(Clone, Debug, Default)]
 pub struct StatsAggregator {
@@ -53,7 +42,6 @@ impl Aggregator for StatsAggregator {
         log_time: DateTime<Local>,
     ) -> Result<()> {
         if is_event_record(record, fmt) {
-            let log_time = event_time(record, log_time);
             self.total_events += 1;
             self.events_by_severity[severity_index(severity)] += 1;
 
@@ -376,90 +364,6 @@ fn format_timestamp(time: DateTime<Local>) -> String {
     )
 }
 
-fn event_time(record: &[u8], fallback: DateTime<Local>) -> DateTime<Local> {
-    let text = String::from_utf8_lossy(record);
-    let mut tokens = text.split_whitespace();
-    let Some(date) = tokens.next() else {
-        return fallback;
-    };
-    let Some(time) = tokens.next() else {
-        return fallback;
-    };
-    let Some(zone) = tokens.next() else {
-        return fallback;
-    };
-
-    let date = date.trim_matches('"');
-    let zone = zone
-        .trim_matches(|character: char| character == '"' || character == ',' || character == ':')
-        .split(['-', '+'])
-        .next()
-        .unwrap_or(zone);
-    let Ok(naive) =
-        NaiveDateTime::parse_from_str(&format!("{date} {time}"), "%Y-%m-%d %H:%M:%S%.f")
-    else {
-        return fallback;
-    };
-    let Some(offset_seconds) = timezone_offset_seconds(zone, naive) else {
-        return fallback;
-    };
-    let Some(offset) = FixedOffset::east_opt(offset_seconds) else {
-        return fallback;
-    };
-
-    offset
-        .from_local_datetime(&naive)
-        .single()
-        .map_or(fallback, |timestamp| timestamp.with_timezone(&Local))
-}
-
-fn timezone_offset_seconds(abbreviation: &str, local_time: NaiveDateTime) -> Option<i32> {
-    let cache_key = (
-        abbreviation.to_ascii_uppercase(),
-        local_time.year(),
-        local_time.month(),
-        local_time.day(),
-        local_time.hour(),
-    );
-    let mut cache = TIMEZONE_OFFSETS
-        .lock()
-        .expect("timezone offset cache poisoned");
-    if let Some(offset) = cache.get(&cache_key) {
-        return *offset;
-    }
-
-    let mut matching_offset = None;
-    let mut ambiguous = false;
-    for zone in chrono_tz::TZ_VARIANTS {
-        let mut check_offset = |time: DateTime<Tz>| {
-            if time
-                .format("%Z")
-                .to_string()
-                .eq_ignore_ascii_case(abbreviation)
-            {
-                let offset = time.offset().fix().local_minus_utc();
-                match matching_offset {
-                    Some(previous) if previous != offset => ambiguous = true,
-                    None => matching_offset = Some(offset),
-                    _ => {}
-                }
-            }
-        };
-        match zone.from_local_datetime(&local_time) {
-            LocalResult::Single(time) => check_offset(time),
-            LocalResult::Ambiguous(first, second) => {
-                check_offset(first);
-                check_offset(second);
-            }
-            LocalResult::None => {}
-        }
-    }
-
-    let result = if ambiguous { None } else { matching_offset };
-    cache.insert(cache_key, result);
-    result
-}
-
 fn local_timezone_abbreviation(time: DateTime<Local>) -> Option<String> {
     let zone_name = iana_time_zone::get_timezone().ok()?;
     let zone: Tz = zone_name.parse().ok()?;
@@ -620,17 +524,6 @@ mod tests {
             table_name(record, b"automatic vacuum of table "),
             "db.public.items"
         );
-    }
-
-    #[test]
-    fn resolves_abbreviation_from_iana_timezones() {
-        let summer = NaiveDateTime::new(
-            chrono::NaiveDate::from_ymd_opt(2025, 7, 13).unwrap(),
-            chrono::NaiveTime::from_hms_opt(12, 0, 0).unwrap(),
-        );
-
-        assert_eq!(timezone_offset_seconds("CEST", summer), Some(7_200));
-        assert_eq!(timezone_offset_seconds("EEST", summer), Some(10_800));
     }
 
     #[test]

@@ -1,5 +1,10 @@
-use chrono::{DateTime, Duration, Local, LocalResult, NaiveDate, NaiveDateTime, Offset, TimeZone};
+use chrono::{
+    DateTime, Duration, FixedOffset, Local, LocalResult, NaiveDate, NaiveDateTime, Offset, TimeZone,
+};
+use chrono_tz::Tz;
 use regex::Regex;
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::error::Error;
 use std::fmt;
 
@@ -181,12 +186,10 @@ pub fn parse_timestamp_prefix(text: &str) -> Result<DateTime<Local>, String> {
     let third = tokens.next().ok_or("Missing timestamp third part")?;
 
     // Fast path: the Postgres prefix is a rigid `YYYY-MM-DD HH:MM:SS[.fff]`
-    // followed by a timezone abbreviation. Parse the date/time bytes directly
-    // instead of letting chrono re-parse the format pattern for every record.
-    // The timezone token is intentionally ignored and the value is interpreted
-    // as local time, matching `parse_timestamp_from_string`.
+    // followed by a timezone. Parse the date/time bytes directly instead of
+    // letting chrono re-parse the format pattern for every record.
     if let Some(naive) = parse_pg_naive_datetime(first, second) {
-        return Ok(local_from_naive(&naive));
+        return Ok(resolve_zoned(&naive, third));
     }
 
     // Fall back to the general (slower) parser for non-standard formats.
@@ -196,6 +199,106 @@ pub fn parse_timestamp_prefix(text: &str) -> Result<DateTime<Local>, String> {
     let start = first.as_ptr() as usize - base;
     let end = third.as_ptr() as usize - base + third.len();
     parse_timestamp_from_string(&text[start..end])
+}
+
+/// Converts a naive log timestamp to local time using the timezone token that
+/// follows it in the log line (`UTC`, `CEST`, `+03`, ...). The token may carry
+/// trailing CSV data (`UTC,,,123,...`), which is ignored. When the zone is
+/// missing, unknown or ambiguous (e.g. `IST`), the timestamp is taken to be in
+/// the local timezone.
+fn resolve_zoned(naive: &NaiveDateTime, zone_token: &str) -> DateTime<Local> {
+    let zone = zone_token
+        .trim_start_matches('"')
+        .split([',', '"'])
+        .next()
+        .unwrap_or_default();
+    match zone_offset(zone, naive) {
+        Some(offset) => Local.from_utc_datetime(&(*naive - offset)),
+        None => local_from_naive(naive),
+    }
+}
+
+/// Returns the UTC offset of a Postgres timezone token at the given wall time.
+fn zone_offset(zone: &str, naive: &NaiveDateTime) -> Option<FixedOffset> {
+    if zone.eq_ignore_ascii_case("UTC") || zone.eq_ignore_ascii_case("GMT") || zone == "Z" {
+        return FixedOffset::east_opt(0);
+    }
+    if zone.starts_with(['+', '-']) {
+        return parse_numeric_offset(zone);
+    }
+    if zone.is_empty() || zone.len() > 8 || !zone.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return None;
+    }
+    abbreviation_offset(zone, naive)
+}
+
+/// Parses numeric offsets as Postgres prints them for zones without an
+/// abbreviation: `+03`, `-0330` or `+05:30`.
+fn parse_numeric_offset(zone: &str) -> Option<FixedOffset> {
+    let (sign, digits) = zone.split_at(1);
+    let digits = digits.replace(':', "");
+    let (hours, minutes) = match digits.len() {
+        2 => (&digits[..2], "0"),
+        4 => (&digits[..2], &digits[2..]),
+        _ => return None,
+    };
+    let seconds = (hours.parse::<i32>().ok()? * 60 + minutes.parse::<i32>().ok()?) * 60;
+    FixedOffset::east_opt(if sign == "-" { -seconds } else { seconds })
+}
+
+/// Cache key: the abbreviation packed into a `u64` (at most eight ASCII
+/// letters, upper-cased) and the hour since the epoch, so lookups in the hot
+/// path never allocate.
+type AbbreviationKey = (u64, i64);
+
+thread_local! {
+    static ABBREVIATION_OFFSETS: RefCell<HashMap<AbbreviationKey, Option<FixedOffset>>> =
+        RefCell::new(HashMap::new());
+}
+
+/// Resolves a timezone abbreviation such as `CEST` by checking which IANA zones
+/// use it at the given wall time. Abbreviations that map to different offsets
+/// in different zones (e.g. `IST`) are rejected as ambiguous. Results are
+/// cached per thread and per hour, as the full scan is expensive.
+pub fn abbreviation_offset(abbreviation: &str, naive: &NaiveDateTime) -> Option<FixedOffset> {
+    let packed = abbreviation.bytes().fold(0u64, |acc, b| {
+        (acc << 8) | u64::from(b.to_ascii_uppercase())
+    });
+    let key = (packed, naive.and_utc().timestamp().div_euclid(3600));
+    if let Some(cached) = ABBREVIATION_OFFSETS.with_borrow(|cache| cache.get(&key).copied()) {
+        return cached;
+    }
+
+    let mut matching = None;
+    let mut ambiguous = false;
+    for zone in chrono_tz::TZ_VARIANTS {
+        let mut check = |time: DateTime<Tz>| {
+            if time
+                .format("%Z")
+                .to_string()
+                .eq_ignore_ascii_case(abbreviation)
+            {
+                let offset = time.offset().fix();
+                match matching {
+                    Some(previous) if previous != offset => ambiguous = true,
+                    None => matching = Some(offset),
+                    _ => {}
+                }
+            }
+        };
+        match zone.from_local_datetime(naive) {
+            LocalResult::Single(time) => check(time),
+            LocalResult::Ambiguous(first, second) => {
+                check(first);
+                check(second);
+            }
+            LocalResult::None => {}
+        }
+    }
+
+    let result = if ambiguous { None } else { matching };
+    ABBREVIATION_OFFSETS.with_borrow_mut(|cache| cache.insert(key, result));
+    result
 }
 
 /// Interprets a naive timestamp as local time without failing around DST
@@ -297,8 +400,13 @@ pub fn parse_timestamp_from_string(input: &str) -> Result<DateTime<Local>, Strin
         }
     }
 
-    // Try parsing as naive datetime and convert to local
-    for format in &formats {
+    // Try parsing as naive datetime, resolving the trailing timezone token
+    // (chrono cannot parse abbreviations such as `CEST` itself)
+    let (datetime, zone) = input.rsplit_once(' ').unwrap_or((input, ""));
+    for format in ["%Y-%m-%d %H:%M:%S%.f", "%Y-%m-%d %H:%M:%S"] {
+        if let Ok(naive_dt) = NaiveDateTime::parse_from_str(datetime, format) {
+            return Ok(resolve_zoned(&naive_dt, zone));
+        }
         if let Ok(naive_dt) = NaiveDateTime::parse_from_str(input, format) {
             return Ok(local_from_naive(&naive_dt));
         }
@@ -310,6 +418,76 @@ pub fn parse_timestamp_from_string(input: &str) -> Result<DateTime<Local>, Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn utc(text: &str) -> DateTime<chrono::Utc> {
+        NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M:%S%.f")
+            .unwrap()
+            .and_utc()
+    }
+
+    #[test]
+    fn test_prefix_honours_utc_zone() {
+        let line = "2026-10-25 03:00:42.082 UTC [1]: LOG:  checkpoint starting";
+        let parsed = parse_timestamp_prefix(line).unwrap();
+        assert_eq!(parsed, utc("2026-10-25 03:00:42.082"));
+    }
+
+    #[test]
+    fn test_prefix_honours_zone_in_csv_record() {
+        let line = "2026-10-25 03:00:42.082 UTC,,,271323,,6ad86c56.423db,2256,,2026-10-21";
+        let parsed = parse_timestamp_prefix(line).unwrap();
+        assert_eq!(parsed, utc("2026-10-25 03:00:42.082"));
+    }
+
+    #[test]
+    fn test_prefix_honours_abbreviations() {
+        let cest = parse_timestamp_prefix("2025-07-13 12:00:00.000 CEST [1]: LOG: x").unwrap();
+        assert_eq!(cest, utc("2025-07-13 10:00:00"));
+        let eest = parse_timestamp_prefix("2025-07-13 12:00:00 EEST [1]: LOG: x").unwrap();
+        assert_eq!(eest, utc("2025-07-13 09:00:00"));
+        let eastern = parse_timestamp_prefix("2025-01-13 12:00:00 EST [1]: LOG: x").unwrap();
+        assert_eq!(eastern, utc("2025-01-13 17:00:00"));
+    }
+
+    #[test]
+    fn test_prefix_honours_numeric_offsets() {
+        let plus = parse_timestamp_prefix("2025-07-13 12:00:00 +03 [1]: LOG: x").unwrap();
+        assert_eq!(plus, utc("2025-07-13 09:00:00"));
+        let minus = parse_timestamp_prefix("2025-07-13 12:00:00 -0330 [1]: LOG: x").unwrap();
+        assert_eq!(minus, utc("2025-07-13 15:30:00"));
+        let colon = parse_timestamp_prefix("2025-07-13 12:00:00 +05:30 [1]: LOG: x").unwrap();
+        assert_eq!(colon, utc("2025-07-13 06:30:00"));
+    }
+
+    #[test]
+    fn test_unknown_or_ambiguous_zone_falls_back_to_local() {
+        let naive =
+            NaiveDateTime::parse_from_str("2025-07-13 12:00:00", "%Y-%m-%d %H:%M:%S").unwrap();
+        // IST is Indian, Irish and Israel Standard Time.
+        assert_eq!(zone_offset("IST", &naive), None);
+        assert_eq!(zone_offset("NOPE", &naive), None);
+        let parsed = parse_timestamp_prefix("2025-07-13 12:00:00 IST [1]: LOG: x").unwrap();
+        assert_eq!(parsed, local_from_naive(&naive));
+    }
+
+    #[test]
+    fn test_abbreviation_offset_resolves_from_iana_zones() {
+        let summer =
+            NaiveDateTime::parse_from_str("2025-07-13 12:00:00", "%Y-%m-%d %H:%M:%S").unwrap();
+        let offset = |abbr| abbreviation_offset(abbr, &summer).map(|o| o.local_minus_utc());
+        assert_eq!(offset("CEST"), Some(7_200));
+        assert_eq!(offset("EEST"), Some(10_800));
+        // Repeated lookups are served from the cache with the same result.
+        assert_eq!(offset("cest"), Some(7_200));
+    }
+
+    #[test]
+    fn test_from_string_honours_zone() {
+        let parsed = parse_timestamp_from_string("2025-09-19 15:30:00 UTC").unwrap();
+        assert_eq!(parsed, utc("2025-09-19 15:30:00"));
+        let parsed = parse_timestamp_from_string("2025-05-02 18:25:51.151 EEST").unwrap();
+        assert_eq!(parsed, utc("2025-05-02 15:25:51.151"));
+    }
     use chrono::{Datelike, Local, TimeZone};
 
     #[test]
