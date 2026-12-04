@@ -3,19 +3,21 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use chrono::{DateTime, Local};
 use clap::ArgMatches;
 use log::debug;
 
-use crate::{Error, util::time_or_interval_string_to_time};
+use crate::{
+    Error,
+    util::{TimeBound, parse_time_bound},
+};
 
 use crate::Result;
 
 pub struct ConvertedArgs {
     pub matches: ArgMatches,
     pub file_list: Vec<PathBuf>,
-    pub begin: Option<DateTime<Local>>,
-    pub end: Option<DateTime<Local>>,
+    pub begin: Option<TimeBound>,
+    pub end: Option<TimeBound>,
     pub mask: Option<String>,
     pub verbose: bool,
     pub print_details: bool,
@@ -27,13 +29,13 @@ impl ConvertedArgs {
     pub fn parse_from_matches(val: ArgMatches) -> Result<Self> {
         // Parse begin / end flags
         let begin = if let Some(begin_str) = val.get_one::<String>("begin") {
-            Some(time_or_interval_string_to_time(begin_str, None)?)
+            Some(parse_time_bound(begin_str, None)?)
         } else {
             None
         };
 
         let end = if let Some(end_str) = val.get_one::<String>("end") {
-            Some(time_or_interval_string_to_time(end_str, None)?)
+            Some(parse_time_bound(end_str, None)?)
         } else {
             None
         };

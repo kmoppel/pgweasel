@@ -343,10 +343,41 @@ fn panic_severity_included_in_error_output() -> Result<(), Box<dyn std::error::E
     Ok(())
 }
 
-/// Log timestamps carry their own timezone; a UTC log must be compared with
-/// `--begin`/`--end` (given here in EET/EEST) by instant, not by wall clock.
+/// A `--begin`/`--end` without a timezone is read in the log's own timezone,
+/// so it matches the times written in the log whatever the local timezone is.
 #[test]
-fn begin_end_compare_utc_log_against_local_bounds() {
+fn begin_end_without_zone_match_log_wall_clock() {
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    let content = "2026-12-01 22:10:18.333 UTC [1]: [1-1] db=app,user=app ERROR:  day before\n\
+                   2026-12-02 08:00:00.000 UTC [1]: [2-1] db=app,user=app ERROR:  inside window\n\
+                   2026-12-02 23:30:00.000 UTC [1]: [3-1] db=app,user=app ERROR:  late evening\n\
+                   2026-12-03 00:00:00.001 UTC [1]: [4-1] db=app,user=app ERROR:  day after\n";
+    let mut tmp = Builder::new().suffix(".log").tempfile().unwrap();
+    write!(tmp, "{content}").unwrap();
+    tmp.flush().unwrap();
+
+    cmd.env("TZ", "Europe/Riga")
+        .args([
+            "-b",
+            "2026-12-02",
+            "-e",
+            "2026-12-03",
+            "err",
+            tmp.path().to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("inside window"))
+        .stdout(predicates::str::contains("late evening"))
+        .stdout(predicates::str::contains("day before").not())
+        .stdout(predicates::str::contains("day after").not());
+}
+
+/// A `--begin`/`--end` that names a timezone is a fixed moment, compared with
+/// each log record's time converted to that moment.
+#[test]
+fn begin_end_with_zone_compare_instants() {
     let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
 
     let content = "2025-05-08 09:24:37.500 UTC [1]: [1-1] db=app,user=app ERROR:  inside window\n\
@@ -355,12 +386,12 @@ fn begin_end_compare_utc_log_against_local_bounds() {
     write!(tmp, "{content}").unwrap();
     tmp.flush().unwrap();
 
-    cmd.env("TZ", "Europe/Riga")
+    cmd.env("TZ", "UTC")
         .args([
             "-b",
-            "2025-05-08 12:24:37.000",
+            "2025-05-08 12:24:37.000 EEST",
             "-e",
-            "2025-05-08 12:24:37.999",
+            "2025-05-08 12:24:37.999 EEST",
             "err",
             tmp.path().to_str().unwrap(),
         ])

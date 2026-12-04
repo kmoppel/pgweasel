@@ -16,7 +16,7 @@ use crate::aggregators::Aggregator;
 use crate::convert_args::ConvertedArgs;
 use crate::filters::{Filter, FilterContains};
 use crate::format::Format;
-use crate::util::parse_timestamp_prefix;
+use crate::util::{TimeBound, parse_log_time_prefix};
 use rayon::prelude::*;
 
 use crate::Result;
@@ -406,8 +406,8 @@ struct FilterContainer<'a> {
     custom_filters: &'a Vec<Box<dyn Filter + 'a>>,
     filters: Vec<Box<dyn Filter>>,
     min_severity: i32,
-    begin: Option<DateTime<Local>>,
-    end: Option<DateTime<Local>>,
+    begin: Option<TimeBound>,
+    end: Option<TimeBound>,
     format: Format,
 }
 
@@ -435,11 +435,11 @@ fn filter_record<'a>(
         return Ok(());
     }
 
-    let log_time_local = parse_timestamp_prefix(&text)?;
-    if filters.begin.is_some_and(|b| log_time_local < b) {
+    let log_time = parse_log_time_prefix(&text)?;
+    if filters.begin.is_some_and(|b| b.is_after(&log_time)) {
         return Ok(());
     }
-    if filters.end.is_some_and(|e| log_time_local > e) {
+    if filters.end.is_some_and(|e| e.is_before(&log_time)) {
         return Ok(());
     }
 
@@ -454,7 +454,7 @@ fn filter_record<'a>(
         record,
         &filters.format,
         severity,
-        log_time_local,
+        log_time.instant,
     )?;
 
     if print {
@@ -512,11 +512,14 @@ fn record_passes(
     if i32::from(severity) < filter_container.min_severity {
         return None;
     }
-    let log_time = parse_timestamp_prefix(&text).ok()?;
-    if filter_container.begin.is_some_and(|b| log_time < b) {
+    let log_time = parse_log_time_prefix(&text).ok()?;
+    if filter_container
+        .begin
+        .is_some_and(|b| b.is_after(&log_time))
+    {
         return None;
     }
-    if filter_container.end.is_some_and(|e| log_time > e) {
+    if filter_container.end.is_some_and(|e| e.is_before(&log_time)) {
         return None;
     }
     for custom_filter in filter_container.custom_filters {
@@ -524,7 +527,7 @@ fn record_passes(
             return None;
         }
     }
-    Some((severity, log_time))
+    Some((severity, log_time.instant))
 }
 
 #[inline]

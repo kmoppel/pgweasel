@@ -25,6 +25,79 @@ impl fmt::Display for TimeParseError {
 
 impl Error for TimeParseError {}
 
+/// A log record's timestamp, both as written in the log and as an instant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LogTime {
+    /// Wall-clock time as written in the log, in the log's own timezone.
+    pub wall: NaiveDateTime,
+    /// The same moment converted to local time.
+    pub instant: DateTime<Local>,
+}
+
+/// A `--begin` / `--end` bound.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimeBound {
+    /// A fixed moment: relative intervals, `today` and timestamps that name a
+    /// timezone. Compared with the log record's instant.
+    Instant(DateTime<Local>),
+    /// A timestamp or date without a timezone. It is read in each log
+    /// record's own timezone, so it is compared with the time as written in
+    /// the log.
+    WallClock(NaiveDateTime),
+}
+
+impl TimeBound {
+    /// True when `log_time` is earlier than this bound.
+    #[must_use]
+    pub fn is_after(&self, log_time: &LogTime) -> bool {
+        match self {
+            TimeBound::Instant(bound) => log_time.instant < *bound,
+            TimeBound::WallClock(bound) => log_time.wall < *bound,
+        }
+    }
+
+    /// True when `log_time` is later than this bound.
+    #[must_use]
+    pub fn is_before(&self, log_time: &LogTime) -> bool {
+        match self {
+            TimeBound::Instant(bound) => log_time.instant > *bound,
+            TimeBound::WallClock(bound) => log_time.wall > *bound,
+        }
+    }
+}
+
+/// Parses a `--begin` / `--end` value. A timestamp or date without a timezone
+/// (e.g. `2025-09-19`, `2025-09-19 15:30`) becomes a [`TimeBound::WallClock`]
+/// matched against the times written in the log; anything else is parsed by
+/// [`time_or_interval_string_to_time`] into a [`TimeBound::Instant`].
+pub fn parse_time_bound(
+    human_input: &str,
+    reference_time: Option<DateTime<Local>>,
+) -> Result<TimeBound, TimeParseError> {
+    if let Some(wall) = parse_zoneless_timestamp(human_input.trim()) {
+        return Ok(TimeBound::WallClock(wall));
+    }
+    time_or_interval_string_to_time(human_input, reference_time).map(TimeBound::Instant)
+}
+
+/// Parses a date or date-time that carries no timezone.
+fn parse_zoneless_timestamp(input: &str) -> Option<NaiveDateTime> {
+    const FORMATS: [&str; 4] = [
+        "%Y-%m-%d %H:%M:%S%.f",
+        "%Y-%m-%dT%H:%M:%S%.f",
+        "%Y-%m-%d %H:%M",
+        "%Y-%m-%dT%H:%M",
+    ];
+    for format in FORMATS {
+        if let Ok(naive) = NaiveDateTime::parse_from_str(input, format) {
+            return Some(naive);
+        }
+    }
+    NaiveDate::parse_from_str(input, "%Y-%m-%d")
+        .ok()
+        .and_then(|date| date.and_hms_opt(0, 0, 0))
+}
+
 /// Parses time interval input like "10min" or full timestamp strings in common formats,
 /// and returns a ``DateTime`` struct or an error.
 ///
@@ -134,6 +207,9 @@ fn parse_timestamp(
     ];
 
     // Try parsing with timezone info first
+    if let Ok(dt) = DateTime::parse_from_rfc3339(input) {
+        return Ok(dt.with_timezone(&Local));
+    }
     for format in &formats {
         if let Ok(dt) = DateTime::parse_from_str(input, format) {
             return Ok(dt.with_timezone(&Local));
@@ -179,7 +255,7 @@ fn parse_timestamp(
 /// (date, time, timezone), e.g. `2025-08-24 00:05:48.870 CEST`. Rather than
 /// re-joining those tokens into a fresh `String` for every record, we slice the
 /// contiguous span of the original text covering them and parse that directly.
-pub fn parse_timestamp_prefix(text: &str) -> Result<DateTime<Local>, String> {
+pub fn parse_log_time_prefix(text: &str) -> Result<LogTime, String> {
     let mut tokens = text.split_whitespace();
     let first = tokens.next().ok_or("Missing timestamp first part")?;
     let second = tokens.next().ok_or("Missing timestamp second part")?;
@@ -189,7 +265,10 @@ pub fn parse_timestamp_prefix(text: &str) -> Result<DateTime<Local>, String> {
     // followed by a timezone. Parse the date/time bytes directly instead of
     // letting chrono re-parse the format pattern for every record.
     if let Some(naive) = parse_pg_naive_datetime(first, second) {
-        return Ok(resolve_zoned(&naive, third));
+        return Ok(LogTime {
+            wall: naive,
+            instant: resolve_zoned(&naive, third),
+        });
     }
 
     // Fall back to the general (slower) parser for non-standard formats.
@@ -198,7 +277,7 @@ pub fn parse_timestamp_prefix(text: &str) -> Result<DateTime<Local>, String> {
     let base = text.as_ptr() as usize;
     let start = first.as_ptr() as usize - base;
     let end = third.as_ptr() as usize - base + third.len();
-    parse_timestamp_from_string(&text[start..end])
+    parse_log_time_from_string(&text[start..end])
 }
 
 /// Converts a naive log timestamp to local time using the timezone token that
@@ -382,6 +461,10 @@ fn parse_ascii_u32(bytes: &[u8]) -> Option<u32> {
 }
 
 pub fn parse_timestamp_from_string(input: &str) -> Result<DateTime<Local>, String> {
+    parse_log_time_from_string(input).map(|log_time| log_time.instant)
+}
+
+fn parse_log_time_from_string(input: &str) -> Result<LogTime, String> {
     let input = input.trim();
 
     // log_line_prefix formats to try
@@ -396,7 +479,10 @@ pub fn parse_timestamp_from_string(input: &str) -> Result<DateTime<Local>, Strin
     // Try parsing with timezone first
     for format in &formats {
         if let Ok(dt) = DateTime::parse_from_str(input, format) {
-            return Ok(dt.with_timezone(&Local));
+            return Ok(LogTime {
+                wall: dt.naive_local(),
+                instant: dt.with_timezone(&Local),
+            });
         }
     }
 
@@ -405,10 +491,16 @@ pub fn parse_timestamp_from_string(input: &str) -> Result<DateTime<Local>, Strin
     let (datetime, zone) = input.rsplit_once(' ').unwrap_or((input, ""));
     for format in ["%Y-%m-%d %H:%M:%S%.f", "%Y-%m-%d %H:%M:%S"] {
         if let Ok(naive_dt) = NaiveDateTime::parse_from_str(datetime, format) {
-            return Ok(resolve_zoned(&naive_dt, zone));
+            return Ok(LogTime {
+                wall: naive_dt,
+                instant: resolve_zoned(&naive_dt, zone),
+            });
         }
         if let Ok(naive_dt) = NaiveDateTime::parse_from_str(input, format) {
-            return Ok(local_from_naive(&naive_dt));
+            return Ok(LogTime {
+                wall: naive_dt,
+                instant: local_from_naive(&naive_dt),
+            });
         }
     }
 
@@ -418,6 +510,10 @@ pub fn parse_timestamp_from_string(input: &str) -> Result<DateTime<Local>, Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn parse_timestamp_prefix(text: &str) -> Result<DateTime<Local>, String> {
+        parse_log_time_prefix(text).map(|log_time| log_time.instant)
+    }
 
     fn utc(text: &str) -> DateTime<chrono::Utc> {
         NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M:%S%.f")
@@ -629,6 +725,74 @@ mod tests {
 
         let result = time_or_interval_string_to_time("", None);
         assert!(result.is_err());
+    }
+
+    fn naive(text: &str) -> NaiveDateTime {
+        NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M:%S%.f").unwrap()
+    }
+
+    #[test]
+    fn test_time_bound_without_zone_is_wall_clock() {
+        let cases = [
+            ("2026-12-02", "2026-12-02 00:00:00"),
+            ("2026-12-02 13:45", "2026-12-02 13:45:00"),
+            ("2026-12-02 13:45:10", "2026-12-02 13:45:10"),
+            ("2026-12-02 13:45:10.250", "2026-12-02 13:45:10.250"),
+            ("2026-12-02T13:45:10", "2026-12-02 13:45:10"),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(
+                parse_time_bound(input, None).unwrap(),
+                TimeBound::WallClock(naive(expected)),
+                "{input}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_time_bound_with_zone_or_interval_is_instant() {
+        let bound = parse_time_bound("2026-12-02 00:00:00 UTC", None).unwrap();
+        assert_eq!(
+            bound,
+            TimeBound::Instant(utc("2026-12-02 00:00:00").with_timezone(&Local))
+        );
+        let bound = parse_time_bound("2026-12-02T00:00:00Z", None).unwrap();
+        assert_eq!(
+            bound,
+            TimeBound::Instant(utc("2026-12-02 00:00:00").with_timezone(&Local))
+        );
+        let reference = Local.with_ymd_and_hms(2025, 9, 19, 15, 30, 0).unwrap();
+        let bound = parse_time_bound("10m", Some(reference)).unwrap();
+        assert_eq!(
+            bound,
+            TimeBound::Instant(reference - chrono::Duration::minutes(10))
+        );
+    }
+
+    #[test]
+    fn test_wall_clock_bound_uses_log_timezone() {
+        let begin = parse_time_bound("2026-12-02", None).unwrap();
+        // 22:10 UTC on the 1st is already the 2nd in EET, but as written in
+        // the log it is still the 1st.
+        let before = parse_log_time_prefix("2026-12-01 22:10:18.333 UTC,x").unwrap();
+        let inside = parse_log_time_prefix("2026-12-02 00:00:00.000 UTC,x").unwrap();
+        assert!(begin.is_after(&before));
+        assert!(!begin.is_after(&inside));
+
+        let end = parse_time_bound("2026-12-02 00:00", None).unwrap();
+        assert!(!end.is_before(&inside));
+        let later = parse_log_time_prefix("2026-12-02 00:00:00.001 UTC,x").unwrap();
+        assert!(end.is_before(&later));
+    }
+
+    #[test]
+    fn test_instant_bound_compares_instants() {
+        let begin = parse_time_bound("2026-12-02 00:00:00 UTC", None).unwrap();
+        // 01:30 CET is 00:30 UTC: inside, though the wall clock is in another zone.
+        let inside = parse_log_time_prefix("2026-12-02 01:30:00 CET [1]: LOG: x").unwrap();
+        let before = parse_log_time_prefix("2026-12-02 00:30:00 CET [1]: LOG: x").unwrap();
+        assert!(!begin.is_after(&inside));
+        assert!(begin.is_after(&before));
     }
 
     #[test]

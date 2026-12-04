@@ -104,7 +104,7 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel slow 1s -b 1h $LOG(s)` - Show queries slower than 1 second from the last hour.
 
-- [x] `pgweasel slow 1s -b "2025-05-21 13:00:00" -e "2025-05-21 13:05:00" ./testdata/csvlog_pg14.csv` - Show queries slower than 1 second between 13:00 and 13:05. Begin / end timestamps are read in your local timezone (set `TZ` to change it, e.g. `TZ=Europe/Riga`).
+- [x] `pgweasel slow 1s -b "2025-05-21 13:00:00" -e "2025-05-21 13:05:00" ./testdata/csvlog_pg14.csv` - Show queries slower than 1 second between 13:00 and 13:05. Begin / end timestamps without a timezone are read in the log's own timezone, so they match the times written in the log. Add a timezone (e.g. `"2025-05-21 13:00:00 UTC"`) to give a fixed moment instead. Relative intervals and `today` use your local clock.
 
 - [x] `pgweasel slow top ./testdata/cloudsql.log` - Show top 10 slowest queries.
 
