@@ -28,6 +28,9 @@ pub fn output_results(
     filters: &Vec<Box<dyn Filter>>,
 ) -> Result<()> {
     let min_severity_num: i32 = min_severity.into();
+    // Empty copies taken before any file is read. Parallel chunks start from
+    // these, so totals already gathered from earlier files are not merged again.
+    let templates: Vec<Box<dyn Aggregator>> = aggregators.iter().map(|a| a.boxed_clone()).collect();
 
     for path in &converted_args.file_list {
         if converted_args.verbose {
@@ -42,7 +45,14 @@ pub fn output_results(
         } else if extension.is_some_and(|ext| ext.eq_ignore_ascii_case("zip")) {
             process_zip(path, converted_args, min_severity_num, aggregators, filters)?;
         } else {
-            process_mapped_file(path, converted_args, min_severity_num, aggregators, filters)?;
+            process_mapped_file(
+                path,
+                converted_args,
+                min_severity_num,
+                aggregators,
+                &templates,
+                filters,
+            )?;
         }
 
         debug!(
@@ -62,6 +72,7 @@ fn process_mapped_file(
     args: &ConvertedArgs,
     min_severity: i32,
     aggregators: &mut Vec<Box<dyn Aggregator>>,
+    templates: &[Box<dyn Aggregator>],
     custom_filters: &Vec<Box<dyn Filter>>,
 ) -> Result<()> {
     let timing = Instant::now();
@@ -82,7 +93,13 @@ fn process_mapped_file(
             args.after_context,
         )
     } else {
-        process_parallel(bytes, &filter_container, aggregators, args.print_details)
+        process_parallel(
+            bytes,
+            &filter_container,
+            aggregators,
+            templates,
+            args.print_details,
+        )
     }
 }
 
@@ -330,11 +347,13 @@ fn process_with_context(
 }
 
 /// Default path: processes each byte range in parallel with a per-range clone
-/// of the aggregators, then merges the partial results back into `aggregators`.
+/// of the empty `templates`, then merges the partial results back into
+/// `aggregators`.
 fn process_parallel(
     bytes: &[u8],
     filter_container: &FilterContainer,
-    aggregators: &mut Vec<Box<dyn Aggregator>>,
+    aggregators: &mut [Box<dyn Aggregator>],
+    templates: &[Box<dyn Aggregator>],
     print_details: bool,
 ) -> Result<()> {
     type Partial<'a> = (Vec<Box<dyn Aggregator>>, Vec<&'a [u8]>);
@@ -346,7 +365,7 @@ fn process_parallel(
         .par_iter()
         .map(|range| -> Result<Partial<'_>> {
             let mut local_aggregators: Vec<Box<dyn Aggregator>> =
-                aggregators.iter().map(|a| a.boxed_clone()).collect();
+                templates.iter().map(|a| a.boxed_clone()).collect();
             let mut printed = Vec::new();
 
             let slice = &bytes[range.clone()];

@@ -109,3 +109,22 @@ fn works_with_csv_logs() {
             "2025-05-08 09:20:00 - 09:30:00        20 events  (ERROR: 1)",
         ));
 }
+
+#[test]
+fn counts_each_file_once_when_given_several() -> Result<(), Box<dyn std::error::Error>> {
+    let first = log_file()?;
+    let second = log_file()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .env("TZ", "UTC")
+        .args(["peaks", "--bucket", "1h"])
+        .arg(first.path())
+        .arg(second.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains(
+            "2025-01-01 00:00:00 - 01:00:00        14 events  (ERROR: 2, WARNING: 2)",
+        ));
+
+    Ok(())
+}

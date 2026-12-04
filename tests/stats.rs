@@ -51,3 +51,24 @@ system usage: CPU: user: 0.01 s, system: 0.00 s, elapsed: 1.25 s
 
     Ok(())
 }
+
+#[test]
+fn counts_each_file_once_when_given_several() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    for name in ["a.log", "b.log", "c.log"] {
+        std::fs::write(
+            dir.path().join(name),
+            "2025-01-01 00:00:00.000 UTC [1] LOG:  one\n2025-01-01 00:00:01.000 UTC [1] ERROR:  two\n",
+        )?;
+    }
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .arg("stats")
+        .arg(dir.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("Total events: 6 "))
+        .stdout(predicates::str::contains("ERROR events: 3 "));
+
+    Ok(())
+}
