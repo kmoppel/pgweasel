@@ -41,8 +41,9 @@ Make sure, you have RUST compiler installed. Then:
 git clone https://github.com/gintsgints/pgweasel.git
 cd pgweasel
 cargo build --release
-The built binary will be in target/release/pgweasel.
 ```
+
+The built binary will be in `target/release/pgweasel`.
 
 
 ## Usage
@@ -51,18 +52,25 @@ Here is a list of currently implemented commands
 
 ### Global options
 
-These flags work with any subcommand:
+Time filters can be given before or after the subcommand
+(`pgweasel -b 1h slow 1s $LOG` and `pgweasel slow 1s -b 1h $LOG` are the same):
 
 | Flag | Short | Description |
 |------|-------|-------------|
-| `--begin` | `-b` | Show entries from a given time or relative interval (e.g. `10m`, `2025-05-21 12:00:00`) |
-| `--end` | `-e` | Show entries up to a given time |
-| `--mask` | `-m` | Timestamp prefix mask — show all events matching the prefix |
+| `--begin` | `-b` | Show entries from a given time, relative interval or `today` (e.g. `10m`, `2025-05-21 12:00:00`) |
+| `--end` | `-e` | Show entries up to a given time, relative interval or `today` |
+| `--mask` | `-m` | Timestamp prefix mask – show all events matching the prefix (e.g. `2025-05-21 12:57`) |
+
+These flags must be given before the subcommand:
+
+| Flag | Short | Description |
+|------|-------|-------------|
+| `--debug` | `-d` | Verbose. Show debug information |
 | `--context` | `-C` | Show NUM records before **and** after each matching record |
 | `--before-context` | `-B` | Show NUM records before each matching record |
 | `--after-context` | `-A` | Show NUM records after each matching record |
 
-### errors [ err | errs ]
+### errors [ error | err ]
 
 - [x] `pgweasel errors $LOG(s)` - Show WARN+ (by default) log entries "as is"
 
@@ -72,17 +80,17 @@ These flags work with any subcommand:
 
 - [x] `pgweasel error top ./tests/files/debian_default2.log` - Show top LOG message count
 
-- [x] `pgweasel -t "2025-05-21 13:00:00" errors -l LOG testdata/csvlog_pg14.csv` - Show LOG entries with timestamp begining with '2025-05-21 13:00:00'
+- [x] `pgweasel -m "2025-05-21 13:00:00" errors -l log testdata/csvlog_pg14.csv` - Show LOG entries with timestamp begining with '2025-05-21 13:00:00'
 
-- [x] `pgweasel -t "2025-05-21 13:00:00" errors -l LOG testdata/csvlog1.csv.gz` - Show LOG entries with timestamp begining with '2025-05-21 13:00:00'
+- [x] `pgweasel -m "2025-05-21 13:00:00" errors -l log testdata/csvlog1.csv.gz` - Show LOG entries with timestamp begining with '2025-05-21 13:00:00'
 
 - [x] `pgweasel errors --debug $LOG(s)` - Show LOG entries with debug info including execution time.
 
-- [x] `pgweasel errors hist $LOG` - Show a basic vertical histogram of error counts. Default --bucket=1h
+- [x] `pgweasel errors hist $LOG` (`histogram`) - Show a basic vertical histogram of error counts. Default --bucket=1h
 
 - [x] `pgweasel errors hist --bucket 3m -l debug5 $LOG` - Show a histogram for all events, not only errors, using --bucket=3m
 
-### locks
+### locks [ loc | lock | deadlock | deadlocks ]
 
 - [x] `pgweasel locks ./tests/files/locking.log` Only show locking entries (incl. deadlocks, recovery conflicts)
 
@@ -92,7 +100,9 @@ These flags work with any subcommand:
 
 ### slow
 
-- [x] `pgweasel slow 1s ./testdata/csvlog_pg14.csv` - Show LOG entries that took longer than 1second.
+- [x] `pgweasel slow 1s ./testdata/csvlog_pg14.csv` - Show LOG entries that took longer than 1 second. The first argument is a duration threshold, not a time window.
+
+- [x] `pgweasel slow 1s -b 1h $LOG(s)` - Show queries slower than 1 second from the last hour.
 
 - [x] `pgweasel slow top ./testdata/cloudsql.log` - Show top 10 slowest queries.
 
@@ -108,15 +118,15 @@ These flags work with any subcommand:
   - timed and forced checkpoints, plus the longest checkpoint
   - autovacuum and autoanalyze counts and longest durations by table
 
-### system
+### system [ sys | pg | postgre | postgres ]
 
 - [x] `pgweasel system testdata/debian_default.log` Show lifecycle / Postgres internal events, i.e. autovacuum, replication, extensions, config changes etc
 
-### autovacuum
+### autovacuum [ av ]
 
-- [x] `pgweasel autovacuum $LOG(s)` (`av`) - Summarize average, minimum, and maximum I/O timings and rates, buffer usage, and WAL usage for automatic vacuum records.
+- [x] `pgweasel autovacuum $LOG(s)` - Summarize average, minimum, and maximum I/O timings and rates, buffer usage, and WAL usage for automatic vacuum records.
 
-### connections
+### connections [ conn | conns ]
 
 - [x] `pgweasel connections ./tests/files/azure_connections.log` Show connections counts by total, db, user, application name. Assumes log_connections enabled. Output is sorted by count descending.
 

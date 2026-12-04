@@ -10,8 +10,8 @@ pub fn cli() -> Command {
         .version("0.1")
         .arg(arg!(--debug <DEBUG>).short('d').help("Verbose. Show debug information").action(ArgAction::SetTrue))
         .arg(arg!(--mask <MASK>).short('m').global(true).help("Postgres log timestamp mask (e.g. \"2025-05-21 12:57\" - will show all events at 12:57)"))
-        .arg(arg!(--begin <BEGIN>).short('b').global(true))
-        .arg(arg!(--end <END>).short('e').global(true))
+        .arg(arg!(--begin <BEGIN>).short('b').global(true).help("Show events from this time: a timestamp (e.g. \"2025-05-21 12:00\"), a relative interval (e.g. 10m, 2h) or \"today\""))
+        .arg(arg!(--end <END>).short('e').global(true).help("Show events up to this time: a timestamp, a relative interval or \"today\""))
         .arg(
             arg!(--context <NUM>)
                 .short('C')

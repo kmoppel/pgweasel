@@ -44,7 +44,8 @@ fn slow_command_help_contains_treshold() {
         .assert()
         .success()
         .stdout(predicates::str::contains("slow [OPTIONS] <TRESHOLD>"))
-        .stdout(predicates::str::contains("--begin <BEGIN>"));
+        .stdout(predicates::str::contains("--begin <BEGIN>"))
+        .stdout(predicates::str::contains("relative interval"));
 }
 
 #[test]
