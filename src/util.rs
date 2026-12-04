@@ -1,4 +1,4 @@
-use chrono::{DateTime, Local, NaiveDate, NaiveDateTime, TimeZone};
+use chrono::{DateTime, Duration, Local, LocalResult, NaiveDate, NaiveDateTime, Offset, TimeZone};
 use regex::Regex;
 use std::error::Error;
 use std::fmt;
@@ -185,10 +185,8 @@ pub fn parse_timestamp_prefix(text: &str) -> Result<DateTime<Local>, String> {
     // instead of letting chrono re-parse the format pattern for every record.
     // The timezone token is intentionally ignored and the value is interpreted
     // as local time, matching `parse_timestamp_from_string`.
-    if let Some(naive) = parse_pg_naive_datetime(first, second)
-        && let Some(local) = Local.from_local_datetime(&naive).single()
-    {
-        return Ok(local);
+    if let Some(naive) = parse_pg_naive_datetime(first, second) {
+        return Ok(local_from_naive(&naive));
     }
 
     // Fall back to the general (slower) parser for non-standard formats.
@@ -198,6 +196,27 @@ pub fn parse_timestamp_prefix(text: &str) -> Result<DateTime<Local>, String> {
     let start = first.as_ptr() as usize - base;
     let end = third.as_ptr() as usize - base + third.len();
     parse_timestamp_from_string(&text[start..end])
+}
+
+/// Interprets a naive timestamp as local time without failing around DST
+/// transitions. An ambiguous wall-clock time (the repeated hour when clocks go
+/// back) resolves to the earlier instant. A time that does not exist locally
+/// (the skipped hour when clocks go forward) is shifted forward by the size of
+/// the gap, so log records written during it are not rejected.
+fn local_from_naive(naive: &NaiveDateTime) -> DateTime<Local> {
+    match Local.from_local_datetime(naive) {
+        LocalResult::Single(dt) | LocalResult::Ambiguous(dt, _) => dt,
+        LocalResult::None => {
+            // The offset just before the gap gives the instant the wall clock
+            // "would" have shown, which lands just after the jump.
+            let before = *naive - Duration::hours(24);
+            let offset = Local
+                .offset_from_local_datetime(&before)
+                .earliest()
+                .unwrap_or_else(|| Local.offset_from_utc_datetime(naive));
+            Local.from_utc_datetime(&(*naive - offset.fix()))
+        }
+    }
 }
 
 /// Parses the rigid Postgres date/time tokens without invoking chrono's
@@ -280,10 +299,8 @@ pub fn parse_timestamp_from_string(input: &str) -> Result<DateTime<Local>, Strin
 
     // Try parsing as naive datetime and convert to local
     for format in &formats {
-        if let Ok(naive_dt) = NaiveDateTime::parse_from_str(input, format)
-            && let Some(local_dt) = Local.from_local_datetime(&naive_dt).single()
-        {
-            return Ok(local_dt);
+        if let Ok(naive_dt) = NaiveDateTime::parse_from_str(input, format) {
+            return Ok(local_from_naive(&naive_dt));
         }
     }
 

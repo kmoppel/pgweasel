@@ -426,14 +426,16 @@ fn filter_record<'a>(
     }
 
     // Next code is not written as filters to avoid multiple string parsing and degradation of performance
-    let text = unsafe { std::str::from_utf8_unchecked(record) };
-    let severity = filters.format.severity_from_string(text);
+    // Log files may contain non-UTF-8 bytes (e.g. Latin-1 query text), so the
+    // conversion must be checked. `from_utf8_lossy` borrows for valid input.
+    let text = String::from_utf8_lossy(record);
+    let severity = filters.format.severity_from_string(&text);
     let level: i32 = severity.into();
     if level < filters.min_severity {
         return Ok(());
     }
 
-    let log_time_local = parse_timestamp_prefix(text)?;
+    let log_time_local = parse_timestamp_prefix(&text)?;
     if filters.begin.is_some_and(|b| log_time_local < b) {
         return Ok(());
     }
@@ -503,12 +505,14 @@ fn record_passes(
             return None;
         }
     }
-    let text = unsafe { std::str::from_utf8_unchecked(record) };
-    let severity = filter_container.format.severity_from_string(text);
+    // Log files may contain non-UTF-8 bytes (e.g. Latin-1 query text), so the
+    // conversion must be checked. `from_utf8_lossy` borrows for valid input.
+    let text = String::from_utf8_lossy(record);
+    let severity = filter_container.format.severity_from_string(&text);
     if i32::from(severity) < filter_container.min_severity {
         return None;
     }
-    let log_time = parse_timestamp_prefix(text).ok()?;
+    let log_time = parse_timestamp_prefix(&text).ok()?;
     if filter_container.begin.is_some_and(|b| log_time < b) {
         return None;
     }

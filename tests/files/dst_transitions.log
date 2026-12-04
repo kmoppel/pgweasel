@@ -1,0 +1,4 @@
+2026-03-29 02:59:59.100 UTC [100]: [1-1] db=app,user=app,host=127.0.0.1 LOG:  duration: 5.000 ms  statement: SELECT 'before spring gap'
+2026-03-29 03:56:04.165 UTC [100]: [2-1] db=app,user=app,host=127.0.0.1 LOG:  duration: 3100.000 ms  statement: SELECT 'inside spring gap'
+2026-10-25 03:00:42.082 UTC [200]: [1-1] db=app,user=app,host=127.0.0.1 LOG:  duration: 4200.000 ms  statement: SELECT 'inside autumn repeated hour'
+2026-10-25 04:10:00.000 UTC [200]: [2-1] db=app,user=app,host=127.0.0.1 LOG:  duration: 7.000 ms  statement: SELECT 'after autumn transition'

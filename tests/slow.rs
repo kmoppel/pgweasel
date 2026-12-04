@@ -48,3 +48,64 @@ fn aggregate_top_slow_with_filter() {
     .success()
     .stdout(predicates::str::contains("025-05-21 11:01:10").not());
 }
+
+/// Timestamps falling in a DST gap or repeated hour of the local timezone must
+/// not abort parsing. Europe/Riga skips 03:00-04:00 on 2026-03-29 and repeats
+/// 03:00-04:00 on 2026-10-25.
+#[test]
+fn slow_survives_dst_transitions() {
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    cmd.env("TZ", "Europe/Riga")
+        .args(["slow", "1s", "./tests/files/dst_transitions.log"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("inside spring gap"))
+        .stdout(predicates::str::contains("inside autumn repeated hour"))
+        .stdout(predicates::str::contains("before spring gap").not());
+}
+
+/// Directories may contain non-log files such as macOS `.DS_Store` (binary,
+/// not valid UTF-8) and nested folders of logs. Hidden files are skipped and
+/// subdirectories are searched.
+#[test]
+fn slow_directory_skips_hidden_files_and_recurses() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join(".DS_Store"),
+        b"\0\0\0\x01Bud1\0\0\x10\0\xff\xfe\x80 2026 junk\n2026-01-01 \xff\xfe\n",
+    )
+    .unwrap();
+    let nested = dir.path().join("host1");
+    std::fs::create_dir(&nested).unwrap();
+    std::fs::copy("./tests/files/duration.log", nested.join("postgresql.log")).unwrap();
+
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    cmd.args(["slow", "25ms", dir.path().to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("statement: WITH RECURSIVE"));
+}
+
+/// Records containing bytes that are not valid UTF-8 must be handled safely
+/// rather than triggering undefined behaviour. The invalid bytes are placed in
+/// the timezone token, which the timestamp parser tokenizes, so a debug build
+/// of the old unchecked conversion aborts here.
+#[test]
+fn slow_handles_non_utf8_records() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("latin1.log");
+    std::fs::write(
+        &file,
+        b"2025-05-21 11:00:40.291 UTC\xf7\xbf\xbf\xbf [675]: [1-1] db=app,user=app,host=127.0.0.1 LOG:  duration: 2000.000 ms  statement: SELECT 'r\xe2\xe9\xff\xfe'\n",
+    )
+    .unwrap();
+
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    cmd.args(["slow", "1s", file.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("duration: 2000.000 ms"));
+}

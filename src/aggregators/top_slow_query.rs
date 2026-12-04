@@ -77,7 +77,7 @@ impl Aggregator for TopSlowQueries {
         println!("Top {} slowest queries:", items.len());
         for Reverse((duration, record)) in items.into_iter().rev() {
             println!("--- {duration:?} ---");
-            println!("{}", unsafe { std::str::from_utf8_unchecked(&record) });
+            println!("{}", String::from_utf8_lossy(&record));
         }
     }
 

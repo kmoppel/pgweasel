@@ -1,4 +1,7 @@
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use chrono::{DateTime, Local};
 use clap::ArgMatches;
@@ -103,17 +106,36 @@ impl ConvertedArgs {
             if p.is_file() {
                 result.push(p.clone());
             } else if p.is_dir() {
-                debug!("Expanding directory: {}", p.display());
-                for entry in fs::read_dir(p)? {
-                    let entry = entry?;
-                    let path = entry.path();
-                    result.push(path);
-                }
+                Self::expand_dir(p, &mut result)?;
             } else {
                 return Err(Error::FileDoesNotExist { path: p.clone() });
             }
         }
         Ok(result)
+    }
+
+    /// Collects log files from `dir`, descending into subdirectories. Hidden
+    /// entries (such as macOS `.DS_Store`) are skipped, as they are never logs
+    /// and would otherwise abort the run with a parse error.
+    fn expand_dir(dir: &Path, result: &mut Vec<PathBuf>) -> Result<()> {
+        debug!("Expanding directory: {}", dir.display());
+        let mut entries = fs::read_dir(dir)?
+            .map(|entry| entry.map(|e| e.path()))
+            .collect::<std::io::Result<Vec<_>>>()?;
+        entries.sort();
+        for path in entries {
+            let hidden = path
+                .file_name()
+                .is_some_and(|name| name.as_encoded_bytes().starts_with(b"."));
+            if hidden {
+                debug!("Skipping hidden entry: {}", path.display());
+            } else if path.is_dir() {
+                Self::expand_dir(&path, result)?;
+            } else {
+                result.push(path);
+            }
+        }
+        Ok(())
     }
 }
 
