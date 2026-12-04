@@ -261,20 +261,22 @@ fn top_uses_counts_from_all_parallel_workers() -> Result<(), Box<dyn std::error:
 fn simple_filter_with_hist_subcommand() {
     let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
 
-    cmd.args([
-        "err",
-        "hist",
-        "--bucket",
-        "1s",
-        "-l",
-        "debug5",
-        "./tests/files/debian_default2.log",
-    ])
-    .assert()
-    .success()
-    .stdout(predicates::str::contains(
-        "[2025-05-22 15:18:10] ##################################---------------- 11",
-    ));
+    // The log is in EEST and buckets are printed in local time.
+    cmd.env("TZ", "Europe/Riga")
+        .args([
+            "err",
+            "hist",
+            "--bucket",
+            "1s",
+            "-l",
+            "debug5",
+            "./tests/files/debian_default2.log",
+        ])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains(
+            "[2025-05-22 15:18:10] ##################################---------------- 11",
+        ));
 }
 
 #[test]
