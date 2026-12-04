@@ -2,31 +2,36 @@ use std::{any::Any, collections::BTreeMap, time::Duration};
 
 use chrono::{DateTime, Local, TimeZone};
 
-use crate::{aggregators::Aggregator, error::Result, format::Format, severity::Severity};
+use crate::{
+    aggregators::Aggregator,
+    error::{Error, Result},
+    format::Format,
+    severity::Severity,
+};
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ErrorHistogramAggregator {
-    bucket_width: Duration,
+    bucket_secs: i64,
     buckets: BTreeMap<i64, usize>,
 }
 
 impl ErrorHistogramAggregator {
-    pub fn new(bucket_width: Duration) -> Self {
-        Self {
-            bucket_width,
-            buckets: BTreeMap::new(),
+    /// Fails when `bucket_width` is shorter than one second.
+    pub fn new(bucket_width: Duration) -> Result<Self> {
+        let bucket_secs = i64::try_from(bucket_width.as_secs()).unwrap_or(i64::MAX);
+        if bucket_secs < 1 {
+            return Err(Error::Custom(format!(
+                "Bucket width must be at least 1s, got {bucket_width:?}"
+            )));
         }
+        Ok(Self {
+            bucket_secs,
+            buckets: BTreeMap::new(),
+        })
     }
 
-    fn bucket(&self, log_time: DateTime<Local>) -> Result<i64> {
-        let ts = log_time.timestamp();
-        let width: i64 = self.bucket_width.as_secs().try_into().map_err(|_| {
-            crate::error::Error::TimestampBeforeEpoch {
-                timestamp: log_time.to_rfc2822(),
-            }
-        })?;
-
-        Ok((ts / width) * width)
+    fn bucket(&self, log_time: DateTime<Local>) -> i64 {
+        log_time.timestamp().div_euclid(self.bucket_secs) * self.bucket_secs
     }
 }
 
@@ -38,7 +43,7 @@ impl Aggregator for ErrorHistogramAggregator {
         _severity: Severity,
         log_time: DateTime<Local>,
     ) -> Result<()> {
-        let bucket = self.bucket(log_time)?;
+        let bucket = self.bucket(log_time);
         *self.buckets.entry(bucket).or_insert(0) += 1;
 
         Ok(())
@@ -88,5 +93,23 @@ impl Aggregator for ErrorHistogramAggregator {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_sub_second_bucket() {
+        assert!(ErrorHistogramAggregator::new(Duration::from_millis(500)).is_err());
+        assert!(ErrorHistogramAggregator::new(Duration::ZERO).is_err());
+    }
+
+    #[test]
+    fn buckets_align_to_width() {
+        let agg = ErrorHistogramAggregator::new(Duration::from_mins(1)).unwrap();
+        let time = Local.timestamp_opt(125, 0).unwrap();
+        assert_eq!(agg.bucket(time), 120);
     }
 }

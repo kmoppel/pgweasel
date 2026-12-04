@@ -194,7 +194,7 @@ fn handle_errors_command(
             if let Some(interval_str) = hist_subcommand.get_one::<String>("bucket") {
                 interval = parse_duration(interval_str)?;
             }
-            aggregators.push(Box::new(ErrorHistogramAggregator::new(interval)));
+            aggregators.push(Box::new(ErrorHistogramAggregator::new(interval)?));
             debug!(
                 "Histogram severity: {:?}",
                 hist_subcommand

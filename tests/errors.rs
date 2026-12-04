@@ -419,3 +419,21 @@ fn err_top_mask_flag_after_subcommand() {
     .success()
     .stdout(predicates::str::contains("ERROR").not());
 }
+
+#[test]
+fn hist_rejects_sub_second_bucket() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args([
+            "err",
+            "hist",
+            "--bucket",
+            "500ms",
+            "./tests/files/debian_default2.log",
+        ])
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains(
+            "Bucket width must be at least 1s",
+        ))
+        .stderr(predicates::str::contains("panicked").not());
+}
