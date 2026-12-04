@@ -247,7 +247,7 @@ impl Aggregator for StatsAggregator {
     }
 }
 
-fn is_event_record(record: &[u8], fmt: &Format) -> bool {
+pub(crate) fn is_event_record(record: &[u8], fmt: &Format) -> bool {
     const LEVELS: [&[u8]; 12] = [
         b"DEBUG5:",
         b"DEBUG4:",

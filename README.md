@@ -96,7 +96,9 @@ These flags must be given before the subcommand:
 
 ### peaks
 
-- [ ] `pgweasel peaks $LOG` Show the "busiest" time periods with most log events, using a 10min bucket by default
+- [x] `pgweasel peaks $LOG(s)` - Show the "busiest" time periods with most log events, using a 10min bucket by default. Each period also lists its WARNING+ counts.
+
+- [x] `pgweasel peaks --bucket 1m --max 5 $LOG(s)` - Show the 5 busiest 1-minute periods.
 
 ### slow
 

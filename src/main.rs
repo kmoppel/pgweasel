@@ -17,7 +17,7 @@
 //!    - [x] top
 //!    - [x] histogram
 //!  - [x] locks
-//!  - [ ] peaks
+//!  - [x] peaks
 //!  - [x] slow
 //!   - [x] filter by threshold
 //!   - [x] top slow queries
@@ -44,7 +44,7 @@ use log::{debug, error};
 use crate::{
     aggregators::{
         Aggregator, AutovacuumAggregator, ConnectionsAggregator, ErrorFrequencyAggregator,
-        ErrorHistogramAggregator, StatsAggregator, TopSlowQueries,
+        ErrorHistogramAggregator, PeaksAggregator, StatsAggregator, TopSlowQueries,
     },
     convert_args::ConvertedArgs,
     filters::{Filter, FilterSlow},
@@ -121,8 +121,19 @@ fn main() -> Result<()> {
                 &filters,
             )?;
         }
-        Some(("peaks", _)) => {
-            error!("Not implemented");
+        Some(("peaks", sub_matches)) => {
+            let bucket = sub_matches
+                .get_one::<String>("bucket")
+                .map_or(Ok(Duration::from_mins(10)), |s| parse_duration(s))?;
+            let limit = *sub_matches.get_one::<usize>("max").unwrap_or(&10);
+            aggregators.push(Box::new(PeaksAggregator::new(bucket, limit)?));
+            converted_args.print_details = false;
+            output_results(
+                &converted_args,
+                Severity::Debug5,
+                &mut aggregators,
+                &filters,
+            )?;
         }
         Some(("slow", sub_matches)) => {
             if let Some(("top", _)) = sub_matches.subcommand() {

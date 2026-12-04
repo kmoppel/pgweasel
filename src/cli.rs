@@ -44,7 +44,21 @@ pub fn cli() -> Command {
         )
         .subcommand(
             Command::new("peaks")
+                .alias("peak")
                 .about("Show the \"busiest\" time periods with most log events")
+                .arg(
+                    arg!(--bucket <INTERVAL>)
+                        .help("Length of a time period, e.g. 1m, 10m, 1h. Defaults to 10m")
+                        .value_parser(value_parser!(String))
+                        .default_value("10m"),
+                )
+                .arg(
+                    arg!(--max <MAX>)
+                        .help("Max number of busiest periods to show (default 10)")
+                        .value_parser(value_parser!(usize))
+                        .default_value("10"),
+                )
+                .args(filelist_args())
                 .args_conflicts_with_subcommands(true)
         )
         .subcommand(
