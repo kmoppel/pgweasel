@@ -87,3 +87,19 @@ fn connection_counts_exceed_u16_range() -> Result<(), Box<dyn std::error::Error>
 
     Ok(())
 }
+
+#[test]
+fn connections_counted_when_log_line_prefix_contains_colon() {
+    // log_line_prefix like '%t [%p]: db=%d,user=%u,app=%a,client=%h ' (issue #29)
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["conn", "./tests/files/prefix_with_colon.log"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("Total connection attempts: 1"))
+        .stdout(predicates::str::contains(
+            "Total authenticated connections: 1",
+        ))
+        .stdout(predicates::str::contains("Total connection failures: 1"))
+        .stdout(predicates::str::contains("1  template1"))
+        .stdout(predicates::str::contains("1  psql"));
+}
