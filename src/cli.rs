@@ -42,33 +42,8 @@ pub fn cli() -> Command {
                 .args(filelist_args())
                 .args_conflicts_with_subcommands(true)
         )
-        .subcommand(
-            Command::new("peaks")
-                .alias("peak")
-                .about("Show the \"busiest\" time periods with most log events")
-                .arg(
-                    arg!(--bucket <INTERVAL>)
-                        .help("Length of a time period, e.g. 1m, 10m, 1h. Defaults to 10m")
-                        .value_parser(value_parser!(String))
-                        .default_value("10m"),
-                )
-                .arg(
-                    arg!(--max <MAX>)
-                        .help("Max number of busiest periods to show (default 10)")
-                        .value_parser(value_parser!(usize))
-                        .default_value("10"),
-                )
-                .args(filelist_args())
-                .args_conflicts_with_subcommands(true)
-        )
-        .subcommand(
-            Command::new("slow")
-                .subcommand(Command::new("top").args(filelist_args()))
-                .args_conflicts_with_subcommands(true)
-                .about("Show queries taking longer than give threshold")
-                .arg(arg!(<TRESHOLD>).help("Treshold in format like 10s, 10ms to consider slow query."))
-                .args(filelist_args())
-        )
+        .subcommand(peaks_command())
+        .subcommand(slow_command())
         .subcommand(
             Command::new("system")
                 .args_conflicts_with_subcommands(true)
@@ -108,6 +83,35 @@ pub fn cli() -> Command {
                 .arg(arg!(<TERM>).help("Search term to look for in log lines"))
                 .args(filelist_args())
         )
+}
+
+fn peaks_command() -> Command {
+    Command::new("peaks")
+        .alias("peak")
+        .about("Show the \"busiest\" time periods with most log events")
+        .arg(
+            arg!(--bucket <INTERVAL>)
+                .help("Length of a time period, e.g. 1m, 10m, 1h. Defaults to 10m")
+                .value_parser(value_parser!(String))
+                .default_value("10m"),
+        )
+        .arg(
+            arg!(--max <MAX>)
+                .help("Max number of busiest periods to show (default 10)")
+                .value_parser(value_parser!(usize))
+                .default_value("10"),
+        )
+        .args(filelist_args())
+        .args_conflicts_with_subcommands(true)
+}
+
+fn slow_command() -> Command {
+    Command::new("slow")
+        .subcommand(Command::new("top").args(filelist_args()))
+        .args_conflicts_with_subcommands(true)
+        .about("Show queries taking longer than give threshold")
+        .arg(arg!(<TRESHOLD>).help("Treshold in format like 10s, 10ms to consider slow query."))
+        .args(filelist_args())
 }
 
 fn errors_command() -> Command {
