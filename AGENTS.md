@@ -14,7 +14,12 @@ cargo clippy --all-targets -- -W clippy::pedantic  # Lint (always run in pedanti
 cargo fmt --all -- --check # Check formatting
 ```
 
-Each change should check tests and formatting, and if necessary fix.
+After each update, run all of the following and fix any problems before considering the change done:
+
+1. `cargo clippy --all-targets -- -W clippy::pedantic` – no new warnings
+2. `cargo fmt --all` (then `cargo fmt --all -- --check` must pass)
+3. `cargo test` – all tests (unit + integration) must pass
+
 Also each change should write app tests using new functionality.
 
 ## Commiting changes
