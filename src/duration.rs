@@ -80,7 +80,7 @@ mod test {
         );
         assert_eq!(
             extract_duration(b"duration: 2 min"),
-            Some(Duration::from_secs(120))
+            Some(Duration::from_mins(2))
         );
     }
 

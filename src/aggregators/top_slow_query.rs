@@ -74,9 +74,9 @@ impl Aggregator for TopSlowQueries {
         let mut items: Vec<_> = self.heap.drain().collect();
         items.sort_by_key(|Reverse((d, _))| *d);
 
-        println!("Top {} slowest queries:", items.len());
+        println!("Top {} slowest queries:\n", items.len());
         for Reverse((duration, record)) in items.into_iter().rev() {
-            println!("--- {duration:?} ---");
+            println!("--- {} ---", format_duration(duration));
             println!("{}", String::from_utf8_lossy(&record));
         }
     }
@@ -87,5 +87,72 @@ impl Aggregator for TopSlowQueries {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+fn format_duration(duration: Duration) -> String {
+    let nanos = duration.as_nanos();
+    let millis = (nanos + 500_000) / 1_000_000;
+    if millis >= 60_000 {
+        let minutes = millis / 60_000;
+        let seconds = millis % 60_000;
+        return format!("{minutes}min{}s", format_thousandths(seconds));
+    }
+    if millis >= 1_000 {
+        return format!("{}s", format_thousandths(millis));
+    }
+
+    let micros = (nanos + 500) / 1_000;
+    if micros >= 1_000 {
+        return format!("{}ms", format_thousandths(micros));
+    }
+    if nanos >= 1_000 {
+        return format!("{}us", format_thousandths(nanos));
+    }
+
+    format!("{nanos}ns")
+}
+
+fn format_thousandths(value: u128) -> String {
+    let whole = value / 1_000;
+    let fraction = value % 1_000;
+    if fraction == 0 {
+        whole.to_string()
+    } else {
+        format!("{whole}.{fraction:03}")
+            .trim_end_matches('0')
+            .to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_duration;
+    use std::time::Duration;
+
+    #[test]
+    fn formats_duration_headers_with_at_most_three_fractional_digits() {
+        assert_eq!(
+            format_duration(Duration::from_millis(25) + Duration::from_micros(761)),
+            "25.761ms"
+        );
+        assert_eq!(
+            format_duration(Duration::from_secs(2) + Duration::from_micros(123_456)),
+            "2.123s"
+        );
+        assert_eq!(
+            format_duration(Duration::from_secs(2) + Duration::from_micros(123_789)),
+            "2.124s"
+        );
+    }
+
+    #[test]
+    fn formats_long_duration_headers_as_minutes_and_seconds() {
+        assert_eq!(format_duration(Duration::from_mins(2)), "2min0s");
+        assert_eq!(
+            format_duration(Duration::from_secs(139) + Duration::from_millis(934)),
+            "2min19.934s"
+        );
+        assert_eq!(format_duration(Duration::from_mins(1)), "1min0s");
     }
 }

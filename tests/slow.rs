@@ -30,7 +30,29 @@ fn aggregate_top_slow() {
     cmd.args(["slow", "top", "./tests/files/duration.log"])
         .assert()
         .success()
+        .stdout(predicates::str::contains("Top 10 slowest queries:\n\n---"))
         .stdout(predicates::str::contains("--- 25.761ms ---"));
+}
+
+#[test]
+fn aggregate_top_slow_rounds_and_formats_long_duration_headers() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("slow.log");
+    std::fs::write(
+        &file,
+        "2025-09-11 19:56:08.502 UTC [3972241] postgres@example LOG:  duration: 139934.373 ms  execute <unnamed>: SELECT 1\n\
+         2025-09-11 19:56:10.502 UTC [3972241] postgres@example LOG:  duration: 2.123789 s  execute <unnamed>: SELECT 2\n",
+    )
+    .unwrap();
+
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    cmd.args(["slow", "top", file.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("--- 2min19.934s ---"))
+        .stdout(predicates::str::contains("--- 2.124s ---"))
+        .stdout(predicates::str::contains("139.934373s").not());
 }
 
 #[test]
