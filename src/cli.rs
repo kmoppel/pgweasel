@@ -7,7 +7,7 @@ use crate::Severity;
 pub fn cli() -> Command {
     Command::new("pgweasel")
         .about("A PostgreSQL log parser")
-        .version("0.1")
+        .version(env!("CARGO_PKG_VERSION"))
         .arg(arg!(--debug <DEBUG>).short('d').help("Verbose. Show debug information").action(ArgAction::SetTrue))
         .arg(arg!(--mask <MASK>).short('m').global(true).help("Postgres log timestamp mask (e.g. \"2025-05-21 12:57\" - will show all events at 12:57)"))
         .arg(arg!(--begin <BEGIN>).short('b').global(true).help("Show events from this time: a timestamp (e.g. \"2025-05-21 12:00\"), a relative interval (e.g. 10m, 2h) or \"today\". A timestamp without a timezone is read in the log's own timezone; add one (e.g. \"2025-05-21 12:00:00 UTC\") for a fixed moment"))

@@ -57,3 +57,13 @@ fn slow_command_help_contains_subcommand_top() {
         .success()
         .stdout(predicates::str::contains("top"));
 }
+
+#[test]
+fn version_matches_cargo_package_version() {
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    cmd.arg("--version")
+        .assert()
+        .success()
+        .stdout(format!("pgweasel {}\n", env!("CARGO_PKG_VERSION")));
+}
