@@ -26,6 +26,122 @@ fn simple_error_filter_for_log() {
 }
 
 #[test]
+fn errors_can_be_filtered_by_database_substring() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = Builder::new().suffix(".log").tempfile()?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:00.000 UTC [1] app@production ERROR:  production failure"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:01.000 UTC [2] app@analytics ERROR:  analytics failure"
+    )?;
+    file.flush()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["err", "--db", "prod"])
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("production failure"))
+        .stdout(predicates::str::contains("analytics failure").not());
+
+    Ok(())
+}
+
+#[test]
+fn errors_can_exclude_database_substring() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = Builder::new().suffix(".log").tempfile()?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:00.000 UTC [1] app@production ERROR:  production failure"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:01.000 UTC [2] app@analytics ERROR:  analytics failure"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:02.000 UTC [3] ERROR:  database unavailable"
+    )?;
+    file.flush()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["err", "--no-db", "prod"])
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("production failure").not())
+        .stdout(predicates::str::contains("analytics failure"))
+        .stdout(predicates::str::contains("database unavailable"));
+
+    Ok(())
+}
+
+#[test]
+fn db_and_no_db_are_mutually_exclusive() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["err", "--db", "prod", "--no-db", "analytics"])
+        .arg("./tests/files/debian_default2.log")
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("cannot be used with"));
+}
+
+#[test]
+fn database_filter_excludes_other_databases_from_context() -> Result<(), Box<dyn std::error::Error>>
+{
+    let mut file = Builder::new().suffix(".log").tempfile()?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:00.000 UTC [1] app@analytics NOTICE:  analytics notice"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:01.000 UTC [2] app@production ERROR:  production failure"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:02.000 UTC [3] app@analytics NOTICE:  another analytics notice"
+    )?;
+    file.flush()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["-C", "1", "err", "--db", "prod"])
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("production failure"))
+        .stdout(predicates::str::contains("analytics notice").not());
+
+    Ok(())
+}
+
+#[test]
+fn error_top_accepts_database_filter_after_subcommand() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = Builder::new().suffix(".csv").tempfile()?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:00 UTC,production,app,1,,1,1,,2026-12-18 12:00:00 UTC,,0,ERROR,00000,\"production failure\",,,,,,,,,\"\",\"client backend\",,0"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:01 UTC,analytics,app,2,,1,1,,2026-12-18 12:00:01 UTC,,0,ERROR,00000,\"analytics failure\",,,,,,,,,\"\",\"client backend\",,0"
+    )?;
+    file.flush()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["err", "top", "--db", "prod"])
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("production failure"))
+        .stdout(predicates::str::contains("analytics failure").not());
+
+    Ok(())
+}
+
+#[test]
 fn errors_are_read_from_all_gzip_members() -> Result<(), Box<dyn std::error::Error>> {
     let mut file = Builder::new().suffix(".log.gz").tempfile()?;
     for message in [

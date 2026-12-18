@@ -1,9 +1,11 @@
+mod database_filter;
 mod filter_contains;
 mod filter_contains_ci;
 mod filter_slow;
 mod locking_filter;
 mod system_filter;
 
+pub use database_filter::DatabaseFilter;
 pub use filter_contains::FilterContains;
 pub use filter_contains_ci::FilterContainsCi;
 pub use filter_slow::FilterSlow;
@@ -14,4 +16,8 @@ use crate::format::Format;
 
 pub trait Filter: Sync {
     fn matches(&self, record: &[u8], fmt: &Format) -> bool;
+
+    fn allows_context(&self, _record: &[u8], _fmt: &Format) -> bool {
+        true
+    }
 }

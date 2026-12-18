@@ -2,6 +2,10 @@ pub fn message(record: &[u8]) -> Option<&[u8]> {
     extract_csv_field(record, 14)
 }
 
+pub fn database(record: &[u8]) -> Option<&[u8]> {
+    extract_csv_field(record, 2)
+}
+
 /// Extracts nth field from CSV record
 /// Field index is 1-based.
 fn extract_csv_field(record: &[u8], field_index: usize) -> Option<&[u8]> {
@@ -66,5 +70,12 @@ mod test {
             message(line),
             Some(b"connection received: host=10.203.8.108 port=53096".as_slice())
         );
+    }
+
+    #[test]
+    fn test_database() {
+        let line = b"2025-12-01 01:56:57.080 EET,production,app,1637804";
+
+        assert_eq!(database(line), Some(b"production".as_slice()));
     }
 }

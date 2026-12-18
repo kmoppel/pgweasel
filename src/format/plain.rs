@@ -33,17 +33,49 @@ pub fn message(record: &[u8]) -> Option<&[u8]> {
     Some(&first_line[start..])
 }
 
+pub fn database(record: &[u8]) -> Option<&[u8]> {
+    let first_line = record
+        .iter()
+        .position(|&byte| byte == b'\n')
+        .map_or(record, |position| &record[..position]);
+    let severity_start = severity_marker_start(first_line)?;
+    let prefix = first_line[..severity_start].trim_ascii_end();
+    if let Some(database) = super::extract_after_needle(prefix, b"db=") {
+        return Some(database);
+    }
+
+    let token_start = prefix
+        .iter()
+        .rposition(u8::is_ascii_whitespace)
+        .map_or(0, |position| position + 1);
+    let token = &prefix[token_start..];
+    let database_start = memchr::memrchr(b'@', token)? + 1;
+
+    Some(&token[database_start..])
+}
+
 /// Position right after the earliest severity marker that is followed by a space
 /// and preceded by a non-alphanumeric byte (or the start of the line).
 fn severity_marker_end(line: &[u8]) -> Option<usize> {
+    severity_marker_start(line).map(|start| {
+        let marker_len = SEVERITY_MARKERS
+            .iter()
+            .find(|marker| line[start..].starts_with(marker))
+            .expect("severity marker exists")
+            .len();
+        start + marker_len
+    })
+}
+
+fn severity_marker_start(line: &[u8]) -> Option<usize> {
     SEVERITY_MARKERS
         .iter()
         .filter_map(|marker| {
-            memchr::memmem::find_iter(line, marker).find_map(|pos| {
+            memchr::memmem::find_iter(line, marker).find(|pos| {
                 let end = pos + marker.len();
                 let followed_by_space = line.get(end) == Some(&b' ');
-                let word_start = pos == 0 || !line[pos - 1].is_ascii_alphanumeric();
-                (followed_by_space && word_start).then_some(end)
+                let word_start = *pos == 0 || !line[pos - 1].is_ascii_alphanumeric();
+                followed_by_space && word_start
             })
         })
         .min()
@@ -88,6 +120,18 @@ mod test {
         assert_eq!(
             Some(b"[pg-availability]: current_lsn: 0/8023A90".as_slice()),
             message(line)
+        );
+    }
+
+    #[test]
+    fn extracts_plain_database() {
+        assert_eq!(
+            database(b"2026-12-18 12:00:00 UTC [1]: db=production,user=app ERROR:  failure"),
+            Some(b"production".as_slice())
+        );
+        assert_eq!(
+            database(b"2026-12-18 12:00:00 UTC [1] app@production ERROR:  failure"),
+            Some(b"production".as_slice())
         );
     }
 }

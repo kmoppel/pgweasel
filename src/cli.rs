@@ -119,6 +119,17 @@ fn errors_command() -> Command {
         .about("Show or summarize error messages")
         .alias("error")
         .alias("err")
+        .arg(
+            arg!(--db <DATABASE>)
+                .global(true)
+                .conflicts_with("no-db")
+                .help("Only show errors for databases containing this substring"),
+        )
+        .arg(
+            arg!(--"no-db" <DATABASE>)
+                .global(true)
+                .help("Skip errors for databases containing this substring"),
+        )
         .args_conflicts_with_subcommands(true)
         .args(level_args())
         .args(filelist_args())

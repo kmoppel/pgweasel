@@ -239,6 +239,10 @@ fn process_stream_record(
         return Ok(());
     }
 
+    if !filters.allows_context(record) {
+        return Ok(());
+    }
+
     if let Some((severity, log_time)) = record_passes(record, filters) {
         for previous in before_buf.drain(..) {
             print!("{}", String::from_utf8_lossy(&previous));
@@ -319,6 +323,10 @@ fn process_with_context(
     let mut after_remaining: usize = 0;
 
     for record in records {
+        if !filter_container.allows_context(record) {
+            continue;
+        }
+
         if let Some((severity, log_time)) = record_passes(record, filter_container) {
             for prev in &before_buf {
                 print!("{}", String::from_utf8_lossy(prev));
@@ -428,6 +436,15 @@ struct FilterContainer<'a> {
     begin: Option<TimeBound>,
     end: Option<TimeBound>,
     format: Format,
+}
+
+impl FilterContainer<'_> {
+    fn allows_context(&self, record: &[u8]) -> bool {
+        self.filters
+            .iter()
+            .chain(self.custom_filters)
+            .all(|filter| filter.allows_context(record, &self.format))
+    }
 }
 
 #[inline]

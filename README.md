@@ -78,6 +78,8 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel errors -l error $LOG(s)` - Show ERROR+ entries
 
+- [x] `pgweasel errors --db prod $LOG(s)` / `pgweasel errors --no-db prod $LOG(s)` - Show only database-name substring matches, or exclude those matches, respectively
+
 - [x] `pgweasel error top ./tests/files/debian_default2.log` - Show top LOG message count
 
 - [x] `pgweasel -m "2025-05-21 13:00:00" errors -l log testdata/csvlog_pg14.csv` - Show LOG entries with timestamp begining with '2025-05-21 13:00:00'
