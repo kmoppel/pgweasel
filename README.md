@@ -62,6 +62,8 @@ These filters can be given before or after the subcommand
 | `--mask` | `-m` | Timestamp prefix mask – show all events matching the prefix (e.g. `2025-05-21 12:57`) |
 | `--db` | | Show records for databases matching any comma-separated substring |
 | `--no-db` | | Skip records for databases matching any comma-separated substring |
+| `--user` | | Show records for usernames matching any comma-separated substring |
+| `--no-user` | | Skip records for usernames matching any comma-separated substring; records without username metadata are retained |
 
 These flags must be given before the subcommand:
 
@@ -81,6 +83,8 @@ These flags must be given before the subcommand:
 - [x] `pgweasel errors -l error $LOG(s)` - Show ERROR+ entries
 
 - [x] `pgweasel --db "prod,metrics" errors $LOG(s)` / `pgweasel errors --no-db "prod,metrics" $LOG(s)` - Filter database matches for any subcommand, before or after the subcommand
+
+- [x] `pgweasel --user "admin,report" stats $LOG(s)` / `pgweasel stats --no-user "admin,report" $LOG(s)` - Filter username matches for any subcommand
 
 - [x] `pgweasel error top ./tests/files/debian_default2.log` - Show top LOG message count
 

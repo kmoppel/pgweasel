@@ -6,6 +6,10 @@ pub fn database(record: &[u8]) -> Option<&[u8]> {
     extract_csv_field(record, 2)
 }
 
+pub fn username(record: &[u8]) -> Option<&[u8]> {
+    extract_csv_field(record, 3)
+}
+
 /// Extracts nth field from CSV record
 /// Field index is 1-based.
 fn extract_csv_field(record: &[u8], field_index: usize) -> Option<&[u8]> {
@@ -77,5 +81,12 @@ mod test {
         let line = b"2025-12-01 01:56:57.080 EET,production,app,1637804";
 
         assert_eq!(database(line), Some(b"production".as_slice()));
+    }
+
+    #[test]
+    fn test_username() {
+        let line = b"2025-12-01 01:56:57.080 EET,production,app,1637804";
+
+        assert_eq!(username(line), Some(b"app".as_slice()));
     }
 }

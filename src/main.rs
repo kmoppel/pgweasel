@@ -89,6 +89,13 @@ fn main() -> Result<()> {
             database,
         )));
     }
+    if let Some(username) = matches.get_one::<String>("user") {
+        filters.push(Box::new(crate::filters::UserFilter::new(username)));
+    } else if let Some(username) = matches.get_one::<String>("no-user") {
+        filters.push(Box::new(crate::filters::UserFilter::new_excluding(
+            username,
+        )));
+    }
 
     match matches.subcommand() {
         Some(("errors", sub_matches)) => {

@@ -54,6 +54,27 @@ pub fn database(record: &[u8]) -> Option<&[u8]> {
     Some(&token[database_start..])
 }
 
+pub fn username(record: &[u8]) -> Option<&[u8]> {
+    let first_line = record
+        .iter()
+        .position(|&byte| byte == b'\n')
+        .map_or(record, |position| &record[..position]);
+    let severity_start = severity_marker_start(first_line)?;
+    let prefix = first_line[..severity_start].trim_ascii_end();
+    if let Some(username) = super::extract_after_needle(prefix, b"user=") {
+        return Some(username);
+    }
+
+    let token_start = prefix
+        .iter()
+        .rposition(u8::is_ascii_whitespace)
+        .map_or(0, |position| position + 1);
+    let token = &prefix[token_start..];
+    let username_end = memchr::memchr(b'@', token)?;
+
+    Some(&token[..username_end])
+}
+
 /// Position right after the earliest severity marker that is followed by a space
 /// and preceded by a non-alphanumeric byte (or the start of the line).
 fn severity_marker_end(line: &[u8]) -> Option<usize> {
@@ -132,6 +153,18 @@ mod test {
         assert_eq!(
             database(b"2026-12-18 12:00:00 UTC [1] app@production ERROR:  failure"),
             Some(b"production".as_slice())
+        );
+    }
+
+    #[test]
+    fn extracts_plain_username() {
+        assert_eq!(
+            username(b"2026-12-18 12:00:00 UTC [1]: db=production,user=app ERROR:  failure"),
+            Some(b"app".as_slice())
+        );
+        assert_eq!(
+            username(b"2026-12-18 12:00:00 UTC [1] app@production ERROR:  failure"),
+            Some(b"app".as_slice())
         );
     }
 }

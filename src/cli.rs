@@ -24,6 +24,17 @@ pub fn cli() -> Command {
                 .help("Skip records for databases containing any comma-separated substring"),
         )
         .arg(
+            arg!(--user <USERNAME>)
+                .global(true)
+                .conflicts_with("no-user")
+                .help("Only show records for usernames containing any comma-separated substring"),
+        )
+        .arg(
+            arg!(--"no-user" <USERNAME>)
+                .global(true)
+                .help("Skip records for usernames containing any comma-separated substring"),
+        )
+        .arg(
             arg!(--context <NUM>)
                 .short('C')
                 .help("Show NUM records before and after each match")

@@ -80,3 +80,58 @@ fn global_database_filter_applies_to_other_subcommands() -> Result<(), Box<dyn s
 
     Ok(())
 }
+
+#[test]
+fn global_user_filters_handle_multiple_names_and_missing_metadata()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut file = Builder::new().suffix(".log").tempfile()?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:00.000 UTC [1] admin@production LOG:  admin marker"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:01.000 UTC [2] reporter@production LOG:  reporter marker"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:02.000 UTC [3] application@production LOG:  application marker"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:03.000 UTC [4] LOG:  marker without user"
+    )?;
+    file.flush()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["grep", "--user", "admin,report", "marker"])
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("admin marker"))
+        .stdout(predicates::str::contains("reporter marker"))
+        .stdout(predicates::str::contains("application marker").not())
+        .stdout(predicates::str::contains("without user").not());
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["--no-user", "admin,report", "grep", "marker"])
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("admin marker").not())
+        .stdout(predicates::str::contains("reporter marker").not())
+        .stdout(predicates::str::contains("application marker"))
+        .stdout(predicates::str::contains("without user"));
+
+    Ok(())
+}
+
+#[test]
+fn user_and_no_user_are_mutually_exclusive() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["grep", "--user", "admin", "--no-user", "report", "marker"])
+        .arg("./tests/files/debian_default2.log")
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("cannot be used with"));
+}

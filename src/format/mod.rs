@@ -41,6 +41,13 @@ impl Format {
         }
     }
 
+    pub fn username_from_bytes<'a>(&self, record: &'a [u8]) -> Option<&'a [u8]> {
+        match self {
+            Format::Plain => crate::format::plain::username(record),
+            Format::Csv => crate::format::csv::username(record),
+        }
+    }
+
     pub fn host_from_bytes(record: &[u8]) -> Option<&[u8]> {
         extract_after_needle(record, b"host=")
     }
