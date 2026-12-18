@@ -13,6 +13,17 @@ pub fn cli() -> Command {
         .arg(arg!(--begin <BEGIN>).short('b').global(true).help("Show events from this time: a timestamp (e.g. \"2025-05-21 12:00\"), a relative interval (e.g. 10m, 2h) or \"today\". A timestamp without a timezone is read in the log's own timezone; add one (e.g. \"2025-05-21 12:00:00 UTC\") for a fixed moment"))
         .arg(arg!(--end <END>).short('e').global(true).help("Show events up to this time: a timestamp, a relative interval or \"today\""))
         .arg(
+            arg!(--db <DATABASE>)
+                .global(true)
+                .conflicts_with("no-db")
+                .help("Only show records for databases containing any comma-separated substring"),
+        )
+        .arg(
+            arg!(--"no-db" <DATABASE>)
+                .global(true)
+                .help("Skip records for databases containing any comma-separated substring"),
+        )
+        .arg(
             arg!(--context <NUM>)
                 .short('C')
                 .help("Show NUM records before and after each match")
@@ -119,17 +130,6 @@ fn errors_command() -> Command {
         .about("Show or summarize error messages")
         .alias("error")
         .alias("err")
-        .arg(
-            arg!(--db <DATABASE>)
-                .global(true)
-                .conflicts_with("no-db")
-                .help("Only show errors for databases containing any comma-separated substring"),
-        )
-        .arg(
-            arg!(--"no-db" <DATABASE>)
-                .global(true)
-                .help("Skip errors for databases containing any comma-separated substring"),
-        )
         .args_conflicts_with_subcommands(true)
         .args(level_args())
         .args(filelist_args())

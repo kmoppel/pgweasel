@@ -52,7 +52,7 @@ Here is a list of currently implemented commands
 
 ### Global options
 
-Time filters can be given before or after the subcommand
+These filters can be given before or after the subcommand
 (`pgweasel -b 1h slow 1s $LOG` and `pgweasel slow 1s -b 1h $LOG` are the same):
 
 | Flag | Short | Description |
@@ -60,6 +60,8 @@ Time filters can be given before or after the subcommand
 | `--begin` | `-b` | Show entries from a given time, relative interval or `today` (e.g. `10m`, `2025-05-21 12:00:00`) |
 | `--end` | `-e` | Show entries up to a given time, relative interval or `today` |
 | `--mask` | `-m` | Timestamp prefix mask – show all events matching the prefix (e.g. `2025-05-21 12:57`) |
+| `--db` | | Show records for databases matching any comma-separated substring |
+| `--no-db` | | Skip records for databases matching any comma-separated substring |
 
 These flags must be given before the subcommand:
 
@@ -78,7 +80,7 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel errors -l error $LOG(s)` - Show ERROR+ entries
 
-- [x] `pgweasel errors --db "prod,metrics" $LOG(s)` / `pgweasel errors --no-db "prod,metrics" $LOG(s)` - Show databases matching any comma-separated substring, or exclude those matches, respectively
+- [x] `pgweasel --db "prod,metrics" errors $LOG(s)` / `pgweasel errors --no-db "prod,metrics" $LOG(s)` - Filter database matches for any subcommand, before or after the subcommand
 
 - [x] `pgweasel error top ./tests/files/debian_default2.log` - Show top LOG message count
 

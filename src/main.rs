@@ -82,9 +82,17 @@ fn main() -> Result<()> {
     let mut aggregators: Vec<Box<dyn Aggregator>> = Vec::new();
     let mut filters: Vec<Box<dyn Filter>> = Vec::new();
 
+    if let Some(database) = matches.get_one::<String>("db") {
+        filters.push(Box::new(crate::filters::DatabaseFilter::new(database)));
+    } else if let Some(database) = matches.get_one::<String>("no-db") {
+        filters.push(Box::new(crate::filters::DatabaseFilter::new_excluding(
+            database,
+        )));
+    }
+
     match matches.subcommand() {
         Some(("errors", sub_matches)) => {
-            handle_errors_command(sub_matches, converted_args, &mut aggregators, &mut filters)?;
+            handle_errors_command(sub_matches, converted_args, &mut aggregators, &filters)?;
         }
         Some(("locks", _)) => {
             filters.push(Box::new(crate::filters::LockingFilter::new()));
@@ -161,16 +169,8 @@ fn handle_errors_command(
     sub_matches: &clap::ArgMatches,
     mut converted_args: ConvertedArgs,
     aggregators: &mut Vec<Box<dyn Aggregator>>,
-    filters: &mut Vec<Box<dyn Filter>>,
+    filters: &Vec<Box<dyn Filter>>,
 ) -> Result<()> {
-    if let Some(database) = sub_matches.get_one::<String>("db") {
-        filters.push(Box::new(crate::filters::DatabaseFilter::new(database)));
-    } else if let Some(database) = sub_matches.get_one::<String>("no-db") {
-        filters.push(Box::new(crate::filters::DatabaseFilter::new_excluding(
-            database,
-        )));
-    }
-
     let error_command = sub_matches.subcommand().unwrap_or(("list", sub_matches));
     match error_command {
         ("list", list_subcommand) => {
