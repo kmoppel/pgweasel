@@ -36,14 +36,19 @@ fn errors_can_be_filtered_by_database_substring() -> Result<(), Box<dyn std::err
         file,
         "2026-12-18 12:00:01.000 UTC [2] app@analytics ERROR:  analytics failure"
     )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:02.000 UTC [3] app@app_metrics ERROR:  metrics failure"
+    )?;
     file.flush()?;
 
     Command::new(cargo::cargo_bin!("pgweasel"))
-        .args(["err", "--db", "prod"])
+        .args(["err", "--db", "prod, metrics"])
         .arg(file.path())
         .assert()
         .success()
         .stdout(predicates::str::contains("production failure"))
+        .stdout(predicates::str::contains("metrics failure"))
         .stdout(predicates::str::contains("analytics failure").not());
 
     Ok(())
@@ -64,14 +69,19 @@ fn errors_can_exclude_database_substring() -> Result<(), Box<dyn std::error::Err
         file,
         "2026-12-18 12:00:02.000 UTC [3] ERROR:  database unavailable"
     )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:03.000 UTC [4] app@app_metrics ERROR:  metrics failure"
+    )?;
     file.flush()?;
 
     Command::new(cargo::cargo_bin!("pgweasel"))
-        .args(["err", "--no-db", "prod"])
+        .args(["err", "--no-db", "prod, metrics"])
         .arg(file.path())
         .assert()
         .success()
         .stdout(predicates::str::contains("production failure").not())
+        .stdout(predicates::str::contains("metrics failure").not())
         .stdout(predicates::str::contains("analytics failure"))
         .stdout(predicates::str::contains("database unavailable"));
 

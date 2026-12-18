@@ -123,12 +123,12 @@ fn errors_command() -> Command {
             arg!(--db <DATABASE>)
                 .global(true)
                 .conflicts_with("no-db")
-                .help("Only show errors for databases containing this substring"),
+                .help("Only show errors for databases containing any comma-separated substring"),
         )
         .arg(
             arg!(--"no-db" <DATABASE>)
                 .global(true)
-                .help("Skip errors for databases containing this substring"),
+                .help("Skip errors for databases containing any comma-separated substring"),
         )
         .args_conflicts_with_subcommands(true)
         .args(level_args())

@@ -3,31 +3,43 @@ use memchr::memmem;
 use crate::{filters::Filter, format::Format};
 
 pub struct DatabaseFilter {
-    database: String,
+    databases: Vec<Vec<u8>>,
     exclude: bool,
 }
 
 impl DatabaseFilter {
     pub fn new(database: &str) -> Self {
         Self {
-            database: database.to_owned(),
+            databases: parse_databases(database),
             exclude: false,
         }
     }
 
     pub fn new_excluding(database: &str) -> Self {
         Self {
-            database: database.to_owned(),
+            databases: parse_databases(database),
             exclude: true,
         }
     }
+}
+
+fn parse_databases(database: &str) -> Vec<Vec<u8>> {
+    database
+        .split(',')
+        .map(str::trim)
+        .filter(|database| !database.is_empty())
+        .map(|database| database.as_bytes().to_vec())
+        .collect()
 }
 
 impl Filter for DatabaseFilter {
     fn matches(&self, record: &[u8], fmt: &Format) -> bool {
         fmt.database_from_bytes(record)
             .map_or(self.exclude, |database| {
-                let contains = memmem::find(database, self.database.as_bytes()).is_some();
+                let contains = self
+                    .databases
+                    .iter()
+                    .any(|needle| memmem::find(database, needle).is_some());
                 contains != self.exclude
             })
     }
@@ -67,5 +79,17 @@ mod tests {
         assert!(!filter.matches(production, &Format::Plain));
         assert!(filter.matches(analytics, &Format::Plain));
         assert!(filter.matches(unknown, &Format::Plain));
+    }
+
+    #[test]
+    fn matches_any_comma_separated_substring() {
+        let filter = DatabaseFilter::new("prod, metrics, ,");
+        let production = b"2026-12-18 12:00:00 UTC [1]: db=production,user=app ERROR:  failure";
+        let metrics = b"2026-12-18 12:00:00 UTC [1]: db=app_metrics,user=app ERROR:  failure";
+        let analytics = b"2026-12-18 12:00:00 UTC [1]: db=analytics,user=app ERROR:  failure";
+
+        assert!(filter.matches(production, &Format::Plain));
+        assert!(filter.matches(metrics, &Format::Plain));
+        assert!(!filter.matches(analytics, &Format::Plain));
     }
 }

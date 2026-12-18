@@ -78,7 +78,7 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel errors -l error $LOG(s)` - Show ERROR+ entries
 
-- [x] `pgweasel errors --db prod $LOG(s)` / `pgweasel errors --no-db prod $LOG(s)` - Show only database-name substring matches, or exclude those matches, respectively
+- [x] `pgweasel errors --db "prod,metrics" $LOG(s)` / `pgweasel errors --no-db "prod,metrics" $LOG(s)` - Show databases matching any comma-separated substring, or exclude those matches, respectively
 
 - [x] `pgweasel error top ./tests/files/debian_default2.log` - Show top LOG message count
 
