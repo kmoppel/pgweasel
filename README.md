@@ -33,6 +33,14 @@ MAC & Linux targts passes tests. Windows - needs testers.
 
 You can download binaries from [GitHub Releases](https://github.com/gintsgints/pgweasel/releases/tag/latest).
 
+Or run something like (for Linux x86):
+
+```
+wget -O ~/.local/bin/pgweasel https://github.com/kmoppel/pgweasel/releases/download/latest/pgweasel-x86_64-unknown-linux-gnu
+chmod +x ~/.local/bin/pgweasel
+pgweasel -h
+```
+
 ### Install from source
 
 Make sure, you have RUST compiler installed. Then:
