@@ -3,6 +3,7 @@ mod connections;
 mod error_frequency;
 mod error_histogram;
 mod peaks;
+mod slow_stats;
 mod stats;
 mod top_slow_query;
 
@@ -14,6 +15,7 @@ pub use connections::ConnectionsAggregator;
 pub use error_frequency::ErrorFrequencyAggregator;
 pub use error_histogram::ErrorHistogramAggregator;
 pub use peaks::PeaksAggregator;
+pub use slow_stats::SlowStatsAggregator;
 pub use stats::StatsAggregator;
 pub use top_slow_query::TopSlowQueries;
 

@@ -44,7 +44,8 @@ use log::{debug, error};
 use crate::{
     aggregators::{
         Aggregator, AutovacuumAggregator, ConnectionsAggregator, ErrorFrequencyAggregator,
-        ErrorHistogramAggregator, PeaksAggregator, StatsAggregator, TopSlowQueries,
+        ErrorHistogramAggregator, PeaksAggregator, SlowStatsAggregator, StatsAggregator,
+        TopSlowQueries,
     },
     convert_args::ConvertedArgs,
     filters::{Filter, FilterSlow},
@@ -154,6 +155,11 @@ fn main() -> Result<()> {
             if let Some(("top", _)) = sub_matches.subcommand() {
                 debug!("Using TopSlowQueryAggregator");
                 aggregators.push(Box::new(TopSlowQueries::new(10)));
+                converted_args.print_details = false;
+                output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
+            } else if let Some(("stats", _)) = sub_matches.subcommand() {
+                debug!("Using SlowStatsAggregator");
+                aggregators.push(Box::new(SlowStatsAggregator::new()));
                 converted_args.print_details = false;
                 output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
             } else {

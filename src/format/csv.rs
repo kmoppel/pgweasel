@@ -10,6 +10,10 @@ pub fn username(record: &[u8]) -> Option<&[u8]> {
     extract_csv_field(record, 3)
 }
 
+pub fn command_tag(record: &[u8]) -> Option<&[u8]> {
+    extract_csv_field(record, 8)
+}
+
 /// Extracts nth field from CSV record
 /// Field index is 1-based.
 fn extract_csv_field(record: &[u8], field_index: usize) -> Option<&[u8]> {
@@ -88,5 +92,12 @@ mod test {
         let line = b"2025-12-01 01:56:57.080 EET,production,app,1637804";
 
         assert_eq!(username(line), Some(b"app".as_slice()));
+    }
+
+    #[test]
+    fn test_command_tag() {
+        let line = b"2025-12-01 01:56:57.080 EET,app,production,42,\"127.0.0.1:5432\",abc,1,\"UPDATE\",2025-12-01 01:56:57 EET";
+
+        assert_eq!(command_tag(line), Some(b"UPDATE".as_slice()));
     }
 }

@@ -125,7 +125,7 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel slow top ./testdata/cloudsql.log` - Show top 10 slowest queries.
 
-- [ ] `pgweasel slow stat $LOG` Show avg slow log exec times per query type
+- [x] `pgweasel slow stats $LOG(s)` - Show query count, maximum, mean, p90, and p95 runtimes grouped by SQL command tag.
 
 ### stats
 

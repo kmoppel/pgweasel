@@ -34,6 +34,13 @@ impl Format {
         }
     }
 
+    pub fn command_tag_from_bytes<'a>(&self, record: &'a [u8]) -> Option<&'a [u8]> {
+        match self {
+            Format::Plain => None,
+            Format::Csv => crate::format::csv::command_tag(record),
+        }
+    }
+
     pub fn database_from_bytes<'a>(&self, record: &'a [u8]) -> Option<&'a [u8]> {
         match self {
             Format::Plain => crate::format::plain::database(record),
