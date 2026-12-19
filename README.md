@@ -1,17 +1,16 @@
-# Rust rewrite of pgweasel
+# Rust clone rewrite of pgbadger
 
-This is a fork of [pgweasel](https://github.com/kmoppel/pgweasel/) as rewrite in RUST. 
-
-A simple CLI usage oriented PostgreSQL log parser, to complement pgBadger.
+A simple and fast CLI usage oriented PostgreSQL log parser, somewhat similar to [pgBadger](https://github.com/darold/pgbadger)
+(the most popular PostgreSQL log parser out there).
 
 pgweasel tries to:
 
 * be an order of magnitude faster than pgBadger
-* way simpler, with less flags, operating rather via commands and sub-commands
-* focus on CLI interactions only - no html / json
-* more cloud-friendly - no deps, a single binary
-* zero config - not dependent on Postgres log_line_prefix
-* be more user-friendly - handle relative time inputs, auto-detect log files, subcommand aliases
+* be way simpler - less flags, operating rather via commands and sub-commands
+* focus on CLI interactions only - no html / json output
+* be more container and cloud-friendly - no deps, a single binary
+* require zero configuration - does it's best to guess log_line_prefix and everything else it needs
+* be more user-friendly - handles relative time inputs, subcommand aliases, focuses on Pareto needs
 
 ## Table of Contents
 
@@ -31,7 +30,7 @@ MAC & Linux targts passes tests. Windows - needs testers.
 
 ### Download latest binaries from GitHub
 
-You can download binaries from [GitHub Releases](https://github.com/gintsgints/pgweasel/releases/tag/latest).
+You can download binaries from [GitHub Releases](https://github.com/kmoppel/pgweasel/releases/tag/latest).
 
 Or run something like (for Linux x86):
 
@@ -46,7 +45,7 @@ pgweasel -h
 Make sure, you have RUST compiler installed. Then:
 
 ```sh
-git clone https://github.com/gintsgints/pgweasel.git
+git clone https://github.com/kmoppel/pgweasel.git
 cd pgweasel
 cargo build --release
 ```
