@@ -1,0 +1,435 @@
+2026-12-14 20:26:12.607 UTC [245305] LOG:  starting PostgreSQL 18.7 (Ubuntu 18.7-0ubuntu0.26.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, 64-bit
+2026-12-14 20:26:12.608 UTC [245305] LOG:  listening on IPv6 address "::1", port 54300
+2026-12-14 20:26:12.608 UTC [245305] LOG:  listening on IPv4 address "127.0.0.1", port 54300
+2026-12-14 20:26:12.608 UTC [245305] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.54300"
+2026-12-14 20:26:12.613 UTC [245312] LOG:  database system was shut down at 2026-12-14 20:26:12 UTC
+2026-12-14 20:26:12.617 UTC [245305] LOG:  database system is ready to accept connections
+2026-12-14 20:41:50.799 UTC [245579] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245579.0", size 16979802
+2026-12-14 20:41:50.799 UTC [245579] postgres@postgres STATEMENT:  select * from generate_series(1, 1e6) order by 1 limit 2 ;
+2026-12-14 20:43:25.315 UTC [245616] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245616.0", size 1679982
+2026-12-14 20:43:25.315 UTC [245616] postgres@postgres STATEMENT:  select * from generate_series(1, 1e5) order by 1 limit 2 ;
+2026-12-14 20:48:46.284 UTC [245748] postgres@postgres ERROR:  syntax error at or near ")" at character 46
+2026-12-14 20:48:46.284 UTC [245748] postgres@postgres STATEMENT:  select "select * from generate_series(1,"  < ) order by 1 limit 2 ;
+2026-12-14 20:49:58.470 UTC [245748] postgres@postgres ERROR:  column "select * from generate_series(1," does not exist at character 8
+2026-12-14 20:49:58.470 UTC [245748] postgres@postgres STATEMENT:  select "select * from generate_series(1," || random(1e5,1e7) || ") order by 1 limit 2 ;" from generate_series(1,10) ;
+2026-12-14 20:51:25.803 UTC [245748] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245748.0", size 73016524
+2026-12-14 20:51:25.803 UTC [245748] postgres@postgres STATEMENT:  select * from generate_series(1,5215466) order by 1 limit 2 ;
+2026-12-14 20:51:26.340 UTC [245748] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245748.1", size 50352120
+2026-12-14 20:51:26.340 UTC [245748] postgres@postgres STATEMENT:  select * from generate_series(1,3596580) order by 1 limit 2 ;
+2026-12-14 20:51:26.470 UTC [245748] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245748.2", size 12844986
+2026-12-14 20:51:26.470 UTC [245748] postgres@postgres STATEMENT:  select * from generate_series(1,917499) order by 1 limit 2 ;
+2026-12-14 20:51:27.158 UTC [245748] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245748.3", size 65274678
+2026-12-14 20:51:27.158 UTC [245748] postgres@postgres STATEMENT:  select * from generate_series(1,4662477) order by 1 limit 2 ;
+2026-12-14 20:51:28.389 UTC [245748] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245748.4", size 110798436
+2026-12-14 20:51:28.389 UTC [245748] postgres@postgres STATEMENT:  select * from generate_series(1,7914174) order by 1 limit 2 ;
+2026-12-14 20:51:29.603 UTC [245748] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245748.5", size 114228870
+2026-12-14 20:51:29.603 UTC [245748] postgres@postgres STATEMENT:  select * from generate_series(1,8159205) order by 1 limit 2 ;
+2026-12-14 20:51:30.345 UTC [245748] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245748.6", size 68961662
+2026-12-14 20:51:30.345 UTC [245748] postgres@postgres STATEMENT:  select * from generate_series(1,4925833) order by 1 limit 2 ;
+2026-12-14 20:51:31.610 UTC [245748] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245748.7", size 115518298
+2026-12-14 20:51:31.610 UTC [245748] postgres@postgres STATEMENT:  select * from generate_series(1,8251307) order by 1 limit 2 ;
+2026-12-14 20:51:31.729 UTC [245748] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245748.8", size 10973186
+2026-12-14 20:51:31.729 UTC [245748] postgres@postgres STATEMENT:  select * from generate_series(1,783799) order by 1 limit 2 ;
+2026-12-14 20:51:32.062 UTC [245748] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245748.9", size 31593408
+2026-12-14 20:51:32.062 UTC [245748] postgres@postgres STATEMENT:  select * from generate_series(1,2256672) order by 1 limit 2 ;
+2026-12-14 20:51:45.087 UTC [245788] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245788.0", size 135663794
+2026-12-14 20:51:45.087 UTC [245788] postgres@postgres STATEMENT:  select * from generate_series(1,9690271) order by 1 limit 2 ;
+2026-12-14 20:51:45.106 UTC [245788] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245788.1", size 1609790
+2026-12-14 20:51:45.106 UTC [245788] postgres@postgres STATEMENT:  select * from generate_series(1,114985) order by 1 limit 2 ;
+2026-12-14 20:51:45.991 UTC [245788] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245788.2", size 85569232
+2026-12-14 20:51:45.991 UTC [245788] postgres@postgres STATEMENT:  select * from generate_series(1,6112088) order by 1 limit 2 ;
+2026-12-14 20:51:46.445 UTC [245788] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245788.3", size 44527280
+2026-12-14 20:51:46.445 UTC [245788] postgres@postgres STATEMENT:  select * from generate_series(1,3180520) order by 1 limit 2 ;
+2026-12-14 20:51:47.579 UTC [245788] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245788.4", size 114690464
+2026-12-14 20:51:47.579 UTC [245788] postgres@postgres STATEMENT:  select * from generate_series(1,8192176) order by 1 limit 2 ;
+2026-12-14 20:51:48.849 UTC [245788] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245788.5", size 127011920
+2026-12-14 20:51:48.849 UTC [245788] postgres@postgres STATEMENT:  select * from generate_series(1,9072280) order by 1 limit 2 ;
+2026-12-14 20:51:49.486 UTC [245788] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245788.6", size 63002030
+2026-12-14 20:51:49.486 UTC [245788] postgres@postgres STATEMENT:  select * from generate_series(1,4500145) order by 1 limit 2 ;
+2026-12-14 20:51:50.014 UTC [245788] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245788.7", size 44669632
+2026-12-14 20:51:50.014 UTC [245788] postgres@postgres STATEMENT:  select * from generate_series(1,3190688) order by 1 limit 2 ;
+2026-12-14 20:51:50.725 UTC [245788] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245788.8", size 70299376
+2026-12-14 20:51:50.725 UTC [245788] postgres@postgres STATEMENT:  select * from generate_series(1,5021384) order by 1 limit 2 ;
+2026-12-14 20:51:51.554 UTC [245788] postgres@postgres LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245788.9", size 78744442
+2026-12-14 20:51:51.554 UTC [245788] postgres@postgres STATEMENT:  select * from generate_series(1,5624603) order by 1 limit 2 ;
+2026-12-14 20:59:39.419 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o53of64.p0.0", size 98304
+2026-12-14 20:59:39.419 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o29of64.p2.0", size 98304
+2026-12-14 20:59:39.419 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o4of64.p0.0", size 98304
+2026-12-14 20:59:39.419 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i59of64.p2.0", size 131072
+2026-12-14 20:59:39.419 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o19of64.p1.0", size 196608
+2026-12-14 20:59:39.419 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o43of64.p0.0", size 98304
+2026-12-14 20:59:39.419 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o22of64.p2.0", size 131072
+2026-12-14 20:59:39.419 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i43of64.p0.0", size 131072
+2026-12-14 20:59:39.419 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i19of64.p1.0", size 163840
+2026-12-14 20:59:39.419 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i31of64.p2.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i29of64.p2.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o58of64.p1.0", size 196608
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o30of64.p1.0", size 196608
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o27of64.p2.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o40of64.p1.0", size 196608
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o61of64.p1.0", size 196608
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i60of64.p0.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o30of64.p0.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i15of64.p1.0", size 163840
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o26of64.p2.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o60of64.p0.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o53of64.p2.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i46of64.p0.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o51of64.p2.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i12of64.p2.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i53of64.p0.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o61of64.p2.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i35of64.p0.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i3of64.p2.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o11of64.p1.0", size 196608
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o1of64.p1.0", size 196608
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i43of64.p2.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o63of64.p0.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o48of64.p2.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i28of64.p1.0", size 163840
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i25of64.p2.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i9of64.p1.0", size 163840
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i9of64.p2.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o41of64.p1.0", size 196608
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i32of64.p2.0", size 131072
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o36of64.p0.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o44of64.p2.0", size 98304
+2026-12-14 20:59:39.420 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i45of64.p1.0", size 163840
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i1of64.p2.0", size 131072
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i24of64.p0.0", size 131072
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i6of64.p1.0", size 163840
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i49of64.p2.0", size 131072
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i57of64.p1.0", size 163840
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i5of64.p2.0", size 131072
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o55of64.p2.0", size 98304
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i40of64.p0.0", size 131072
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i52of64.p1.0", size 163840
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o50of64.p1.0", size 196608
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i35of64.p2.0", size 131072
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i21of64.p2.0", size 131072
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i23of64.p1.0", size 163840
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o63of64.p1.0", size 196608
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o15of64.p0.0", size 98304
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i53of64.p1.0", size 163840
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i38of64.p0.0", size 131072
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o39of64.p2.0", size 98304
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i1of64.p1.0", size 163840
+2026-12-14 20:59:39.421 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o47of64.p1.0", size 196608
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i56of64.p1.0", size 163840
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o24of64.p1.0", size 196608
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i10of64.p2.0", size 131072
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o22of64.p0.0", size 98304
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o7of64.p2.0", size 98304
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o59of64.p1.0", size 196608
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o40of64.p0.0", size 98304
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o6of64.p0.0", size 98304
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o2of64.p2.0", size 98304
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i61of64.p1.0", size 163840
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o8of64.p2.0", size 98304
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i58of64.p0.0", size 131072
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o45of64.p0.0", size 98304
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o17of64.p2.0", size 98304
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o29of64.p0.0", size 98304
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i39of64.p1.0", size 163840
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i26of64.p1.0", size 163840
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i7of64.p0.0", size 131072
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i32of64.p1.0", size 163840
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o8of64.p1.0", size 196608
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o16of64.p2.0", size 98304
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o20of64.p1.0", size 196608
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i25of64.p1.0", size 163840
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i54of64.p2.0", size 131072
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i2of64.p0.0", size 131072
+2026-12-14 20:59:39.422 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o28of64.p1.0", size 196608
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o23of64.p0.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i31of64.p0.0", size 131072
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o56of64.p0.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i14of64.p1.0", size 163840
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o54of64.p0.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i59of64.p0.0", size 131072
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i47of64.p0.0", size 131072
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i9of64.p0.0", size 131072
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o44of64.p0.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o51of64.p0.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o59of64.p2.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o11of64.p2.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i33of64.p1.0", size 163840
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i53of64.p2.0", size 131072
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o34of64.p2.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i20of64.p2.0", size 131072
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o62of64.p1.0", size 196608
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o2of64.p0.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i22of64.p1.0", size 163840
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i16of64.p0.0", size 131072
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i30of64.p2.0", size 131072
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o31of64.p1.0", size 196608
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i62of64.p1.0", size 163840
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o37of64.p0.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o23of64.p2.0", size 98304
+2026-12-14 20:59:39.423 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i14of64.p2.0", size 131072
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o13of64.p0.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o32of64.p1.0", size 196608
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o43of64.p1.0", size 196608
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o25of64.p1.0", size 196608
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o22of64.p1.0", size 196608
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i57of64.p2.0", size 131072
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i59of64.p1.0", size 163840
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i42of64.p2.0", size 131072
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i33of64.p0.0", size 131072
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o41of64.p2.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o46of64.p2.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o17of64.p0.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o47of64.p0.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o52of64.p2.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i16of64.p1.0", size 163840
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i42of64.p1.0", size 163840
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o7of64.p0.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o16of64.p0.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o24of64.p0.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o5of64.p0.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o55of64.p0.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o12of64.p1.0", size 196608
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o4of64.p2.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o20of64.p2.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i23of64.p0.0", size 131072
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i63of64.p0.0", size 131072
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o63of64.p2.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o19of64.p0.0", size 98304
+2026-12-14 20:59:39.424 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i5of64.p0.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o38of64.p2.0", size 98304
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o46of64.p0.0", size 98304
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i21of64.p0.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i7of64.p2.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i19of64.p2.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o51of64.p1.0", size 196608
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o0of64.p0.0", size 98304
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o39of64.p1.0", size 196608
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o42of64.p2.0", size 98304
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i47of64.p1.0", size 163840
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o33of64.p1.0", size 196608
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o13of64.p2.0", size 98304
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i10of64.p0.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o33of64.p0.0", size 98304
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i6of64.p0.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o39of64.p0.0", size 98304
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i46of64.p2.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o10of64.p0.0", size 98304
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o0of64.p1.0", size 196608
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i15of64.p2.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i16of64.p2.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o15of64.p1.0", size 196608
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o34of64.p1.0", size 196608
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o50of64.p2.0", size 98304
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o19of64.p2.0", size 98304
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i56of64.p0.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i19of64.p0.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i27of64.p0.0", size 131072
+2026-12-14 20:59:39.425 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o47of64.p2.0", size 98304
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i50of64.p2.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i36of64.p1.0", size 163840
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o9of64.p2.0", size 98304
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i28of64.p2.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i60of64.p1.0", size 163840
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i21of64.p1.0", size 163840
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i12of64.p0.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i34of64.p2.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i33of64.p2.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i24of64.p2.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i41of64.p0.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o21of64.p2.0", size 98304
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o25of64.p2.0", size 98304
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i51of64.p0.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o53of64.p1.0", size 196608
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i4of64.p1.0", size 163840
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i51of64.p1.0", size 163840
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i36of64.p2.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o24of64.p2.0", size 98304
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i55of64.p2.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o14of64.p1.0", size 196608
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o45of64.p1.0", size 196608
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i43of64.p1.0", size 163840
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i58of64.p1.0", size 163840
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o43of64.p2.0", size 98304
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o11of64.p0.0", size 98304
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i14of64.p0.0", size 131072
+2026-12-14 20:59:39.426 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o48of64.p1.0", size 196608
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i47of64.p2.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o37of64.p2.0", size 98304
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i20of64.p0.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i36of64.p0.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i20of64.p1.0", size 163840
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o32of64.p2.0", size 98304
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i60of64.p2.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o52of64.p1.0", size 196608
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o10of64.p2.0", size 98304
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i40of64.p2.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i10of64.p1.0", size 163840
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i13of64.p0.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o6of64.p1.0", size 196608
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i32of64.p0.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o18of64.p0.0", size 98304
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i3of64.p1.0", size 163840
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i44of64.p1.0", size 163840
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i48of64.p2.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i39of64.p0.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i2of64.p1.0", size 163840
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i44of64.p2.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i48of64.p0.0", size 131072
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o45of64.p2.0", size 98304
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o28of64.p2.0", size 98304
+2026-12-14 20:59:39.427 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i40of64.p1.0", size 163840
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o57of64.p2.0", size 98304
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o37of64.p1.0", size 196608
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o2of64.p1.0", size 196608
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i63of64.p2.0", size 131072
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o52of64.p0.0", size 98304
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o27of64.p0.0", size 98304
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i54of64.p1.0", size 163840
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o29of64.p1.0", size 196608
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i8of64.p2.0", size 131072
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o4of64.p1.0", size 196608
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o58of64.p0.0", size 98304
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i34of64.p0.0", size 131072
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i26of64.p2.0", size 131072
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i39of64.p2.0", size 131072
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i54of64.p0.0", size 131072
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i42of64.p0.0", size 131072
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o35of64.p1.0", size 196608
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o9of64.p1.0", size 196608
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i50of64.p1.0", size 163840
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i49of64.p1.0", size 163840
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o35of64.p0.0", size 98304
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o36of64.p1.0", size 196608
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o1of64.p2.0", size 98304
+2026-12-14 20:59:39.428 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o13of64.p1.0", size 196608
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o46of64.p1.0", size 196608
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i17of64.p2.0", size 131072
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i48of64.p1.0", size 163840
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o38of64.p0.0", size 98304
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o57of64.p0.0", size 98304
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o54of64.p1.0", size 196608
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o15of64.p2.0", size 98304
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o14of64.p0.0", size 98304
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i63of64.p1.0", size 163840
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o14of64.p2.0", size 98304
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o9of64.p0.0", size 98304
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i46of64.p1.0", size 163840
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i8of64.p0.0", size 131072
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i5of64.p1.0", size 163840
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i55of64.p1.0", size 163840
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i12of64.p1.0", size 163840
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i52of64.p2.0", size 131072
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i25of64.p0.0", size 131072
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o31of64.p2.0", size 98304
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o30of64.p2.0", size 98304
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o27of64.p1.0", size 196608
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o49of64.p2.0", size 98304
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i11of64.p0.0", size 131072
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i49of64.p0.0", size 131072
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o6of64.p2.0", size 98304
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i17of64.p1.0", size 163840
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o38of64.p1.0", size 196608
+2026-12-14 20:59:39.429 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o31of64.p0.0", size 98304
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i23of64.p2.0", size 131072
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o8of64.p0.0", size 98304
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i24of64.p1.0", size 163840
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o60of64.p2.0", size 98304
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o34of64.p0.0", size 98304
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i30of64.p0.0", size 131072
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i61of64.p0.0", size 131072
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i22of64.p2.0", size 131072
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o57of64.p1.0", size 196608
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i57of64.p0.0", size 131072
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i50of64.p0.0", size 131072
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i6of64.p2.0", size 131072
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o1of64.p0.0", size 98304
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i15of64.p0.0", size 131072
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o58of64.p2.0", size 98304
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i8of64.p1.0", size 163840
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i29of64.p1.0", size 163840
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o55of64.p1.0", size 196608
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i45of64.p2.0", size 131072
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o33of64.p2.0", size 98304
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i38of64.p2.0", size 131072
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o48of64.p0.0", size 98304
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o17of64.p1.0", size 196608
+2026-12-14 20:59:39.430 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i37of64.p0.0", size 131072
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i28of64.p0.0", size 131072
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i37of64.p1.0", size 163840
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o61of64.p0.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i44of64.p0.0", size 131072
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o49of64.p0.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o49of64.p1.0", size 196608
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o20of64.p0.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i52of64.p0.0", size 131072
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o41of64.p0.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o10of64.p1.0", size 196608
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i38of64.p1.0", size 163840
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i18of64.p2.0", size 131072
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o23of64.p1.0", size 196608
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i26of64.p0.0", size 131072
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o12of64.p0.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i11of64.p2.0", size 131072
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o7of64.p1.0", size 196608
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o21of64.p0.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o5of64.p1.0", size 196608
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o0of64.p2.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o16of64.p1.0", size 196608
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i34of64.p1.0", size 163840
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i27of64.p2.0", size 131072
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i51of64.p2.0", size 131072
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i27of64.p1.0", size 163840
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o32of64.p0.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i1of64.p0.0", size 131072
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i7of64.p1.0", size 163840
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o28of64.p0.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o42of64.p0.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o26of64.p0.0", size 98304
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i41of64.p1.0", size 163840
+2026-12-14 20:59:39.431 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i58of64.p2.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i4of64.p2.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o59of64.p0.0", size 98304
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o54of64.p2.0", size 98304
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o18of64.p2.0", size 98304
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o21of64.p1.0", size 196608
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o3of64.p0.0", size 98304
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o3of64.p1.0", size 196608
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i35of64.p1.0", size 163840
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i41of64.p2.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i37of64.p2.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o36of64.p2.0", size 98304
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i2of64.p2.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o5of64.p2.0", size 98304
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o56of64.p1.0", size 196608
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i18of64.p1.0", size 163840
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i4of64.p0.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o60of64.p1.0", size 196608
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i61of64.p2.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i13of64.p1.0", size 163840
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o44of64.p1.0", size 196608
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i62of64.p0.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o26of64.p1.0", size 196608
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o12of64.p2.0", size 98304
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o40of64.p2.0", size 98304
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i45of64.p0.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o25of64.p0.0", size 98304
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i56of64.p2.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i29of64.p0.0", size 131072
+2026-12-14 20:59:39.432 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i18of64.p0.0", size 131072
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i30of64.p1.0", size 163840
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i31of64.p1.0", size 163840
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i13of64.p2.0", size 131072
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o3of64.p2.0", size 98304
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o35of64.p2.0", size 98304
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i22of64.p0.0", size 131072
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o62of64.p2.0", size 98304
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i17of64.p0.0", size 131072
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o42of64.p1.0", size 196608
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o62of64.p0.0", size 98304
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i3of64.p0.0", size 131072
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o18of64.p1.0", size 196608
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o50of64.p0.0", size 98304
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i62of64.p2.0", size 131072
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/o56of64.p2.0", size 98304
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i55of64.p0.0", size 131072
+2026-12-14 20:59:39.433 UTC [245974] LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp245960.0.fileset/i11of64.p1.0", size 163840

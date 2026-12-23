@@ -22,6 +22,10 @@
 //!   - [x] filter by threshold
 //!   - [x] top slow queries
 //!   - [ ] stat
+//!  - [x] temp
+//!   - [x] list with --min-size
+//!   - [x] top
+//!   - [x] summary
 //!  - [ ] stats
 //!  - [x] system
 //!  - [ ] connections
@@ -45,7 +49,7 @@ use crate::{
     aggregators::{
         Aggregator, AutovacuumAggregator, ConnectionsAggregator, ErrorFrequencyAggregator,
         ErrorHistogramAggregator, PeaksAggregator, SlowStatsAggregator, StatsAggregator,
-        TopSlowQueries,
+        TempFilesAggregator, TempFilesMode, TopSlowQueries,
     },
     convert_args::ConvertedArgs,
     filters::{Filter, FilterSlow},
@@ -62,6 +66,7 @@ mod filters;
 mod format;
 mod output_results;
 mod severity;
+mod size;
 mod util;
 
 pub use self::error::{Error, Result};
@@ -81,22 +86,7 @@ fn main() -> Result<()> {
     converted_args = converted_args.expand_dirs()?;
 
     let mut aggregators: Vec<Box<dyn Aggregator>> = Vec::new();
-    let mut filters: Vec<Box<dyn Filter>> = Vec::new();
-
-    if let Some(database) = matches.get_one::<String>("db") {
-        filters.push(Box::new(crate::filters::DatabaseFilter::new(database)));
-    } else if let Some(database) = matches.get_one::<String>("no-db") {
-        filters.push(Box::new(crate::filters::DatabaseFilter::new_excluding(
-            database,
-        )));
-    }
-    if let Some(username) = matches.get_one::<String>("user") {
-        filters.push(Box::new(crate::filters::UserFilter::new(username)));
-    } else if let Some(username) = matches.get_one::<String>("no-user") {
-        filters.push(Box::new(crate::filters::UserFilter::new_excluding(
-            username,
-        )));
-    }
+    let mut filters = global_filters(&matches);
 
     match matches.subcommand() {
         Some(("errors", sub_matches)) => {
@@ -172,10 +162,56 @@ fn main() -> Result<()> {
                 output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
             }
         }
+        Some(("temp", sub_matches)) => {
+            handle_temp_command(sub_matches, converted_args, &mut aggregators, &mut filters)?;
+        }
         _ => error!("command not found"),
     }
 
     Ok(())
+}
+
+/// Filters given as global options (`--db`, `--no-db`, `--user`, `--no-user`).
+fn global_filters(matches: &clap::ArgMatches) -> Vec<Box<dyn Filter>> {
+    let mut filters: Vec<Box<dyn Filter>> = Vec::new();
+
+    if let Some(database) = matches.get_one::<String>("db") {
+        filters.push(Box::new(crate::filters::DatabaseFilter::new(database)));
+    } else if let Some(database) = matches.get_one::<String>("no-db") {
+        filters.push(Box::new(crate::filters::DatabaseFilter::new_excluding(
+            database,
+        )));
+    }
+    if let Some(username) = matches.get_one::<String>("user") {
+        filters.push(Box::new(crate::filters::UserFilter::new(username)));
+    } else if let Some(username) = matches.get_one::<String>("no-user") {
+        filters.push(Box::new(crate::filters::UserFilter::new_excluding(
+            username,
+        )));
+    }
+    filters
+}
+
+fn handle_temp_command(
+    sub_matches: &clap::ArgMatches,
+    mut converted_args: ConvertedArgs,
+    aggregators: &mut Vec<Box<dyn Aggregator>>,
+    filters: &mut Vec<Box<dyn Filter>>,
+) -> Result<()> {
+    let mode = match sub_matches.subcommand() {
+        Some(("top", top_matches)) => TempFilesMode::Top {
+            limit: *top_matches.get_one::<usize>("max").unwrap_or(&10),
+        },
+        Some(("summary", _)) => TempFilesMode::Summary,
+        _ => TempFilesMode::List {
+            min_size: *sub_matches.get_one::<u64>("min-size").unwrap_or(&0),
+        },
+    };
+    debug!("Using TempFilesAggregator in mode {mode:?}");
+    filters.push(Box::new(crate::filters::TempFileFilter::new()));
+    aggregators.push(Box::new(TempFilesAggregator::new(mode)));
+    converted_args.print_details = false;
+    output_results(&converted_args, Severity::Log, aggregators, filters)
 }
 
 fn handle_errors_command(

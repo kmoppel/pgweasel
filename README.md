@@ -127,6 +127,20 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel slow stats $LOG(s)` - Show query count, maximum, mean, p90, and p95 runtimes grouped by SQL command tag.
 
+### temp [ temps | tmp ]
+
+Shows temporary file usage (on-disk sorts, hashes), logged when `log_temp_files` is set. Parts of a parallel query fileset (e.g. `pgsql_tmp245960.0.fileset/o53of64.p0.0`) are summed into one entry per fileset. Sizes use 1024-based units like Postgres (`kB`, `MB`, `GB`).
+
+- [x] `pgweasel temp ./testdata/temp_files.log` - List all temporary files in time order.
+
+- [x] `pgweasel temp --min-size 100MB $LOG(s)` - Only list temporary files of at least 100 MB. Filesets are compared by their summed size.
+
+- [x] `pgweasel temp top $LOG(s)` - Show top 10 biggest temporary files. Use `--max N` to show more.
+
+- [x] `pgweasel temp summary $LOG(s)` (`sum` | `stats`) - Show count, total, average and max size of all temporary files, simple files and filesets.
+
+Query text (the following `STATEMENT` line) is not shown yet, see #36. Filesets from parallel workers have no user / database in the log prefix, so `--db` / `--user` filters skip them, see #35.
+
 ### stats
 
 - [x] `pgweasel stats $LOG(s)` - Summarize all log records, including:
