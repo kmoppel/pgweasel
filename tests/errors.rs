@@ -132,11 +132,11 @@ fn error_top_accepts_database_filter_after_subcommand() -> Result<(), Box<dyn st
     let mut file = Builder::new().suffix(".csv").tempfile()?;
     writeln!(
         file,
-        "2026-12-18 12:00:00 UTC,production,app,1,,1,1,,2026-12-18 12:00:00 UTC,,0,ERROR,00000,\"production failure\",,,,,,,,,\"\",\"client backend\",,0"
+        "2026-12-18 12:00:00 UTC,app,production,1,,1,1,,2026-12-18 12:00:00 UTC,,0,ERROR,00000,\"production failure\",,,,,,,,,\"\",\"client backend\",,0"
     )?;
     writeln!(
         file,
-        "2026-12-18 12:00:01 UTC,analytics,app,2,,1,1,,2026-12-18 12:00:01 UTC,,0,ERROR,00000,\"analytics failure\",,,,,,,,,\"\",\"client backend\",,0"
+        "2026-12-18 12:00:01 UTC,app,analytics,2,,1,1,,2026-12-18 12:00:01 UTC,,0,ERROR,00000,\"analytics failure\",,,,,,,,,\"\",\"client backend\",,0"
     )?;
     file.flush()?;
 
@@ -564,4 +564,73 @@ fn hist_rejects_sub_second_bucket() {
             "Bucket width must be at least 1s",
         ))
         .stderr(predicates::str::contains("panicked").not());
+}
+
+#[test]
+fn csv_errors_filtered_by_user() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["--user", "krl", "err", "list", "./tests/files/csvlog1.csv"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("2025-05-08 12:24:37.731 EEST"));
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args([
+            "--user",
+            "postgres",
+            "err",
+            "list",
+            "./tests/files/csvlog1.csv",
+        ])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("2025-05-08 12:24:37.731 EEST").not());
+}
+
+#[test]
+fn csv_errors_filtered_by_database() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args([
+            "--db",
+            "postgres",
+            "err",
+            "list",
+            "./tests/files/csvlog1.csv",
+        ])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("2025-05-08 12:24:37.731 EEST"));
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["--db", "krl", "err", "list", "./tests/files/csvlog1.csv"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("2025-05-08 12:24:37.731 EEST").not());
+}
+
+#[test]
+fn csv_errors_excluded_by_user_and_database() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args([
+            "--no-user",
+            "krl",
+            "err",
+            "list",
+            "./tests/files/csvlog1.csv",
+        ])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("2025-05-08 12:24:37.731 EEST").not());
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args([
+            "--no-db",
+            "postgres",
+            "err",
+            "list",
+            "./tests/files/csvlog1.csv",
+        ])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("2025-05-08 12:24:37.731 EEST").not());
 }
