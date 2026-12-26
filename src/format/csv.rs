@@ -2,11 +2,12 @@ pub fn message(record: &[u8]) -> Option<&[u8]> {
     extract_csv_field(record, 14)
 }
 
-pub fn database(record: &[u8]) -> Option<&[u8]> {
+// csvlog column order: log_time, user_name, database_name, process_id, ...
+pub fn username(record: &[u8]) -> Option<&[u8]> {
     extract_csv_field(record, 2)
 }
 
-pub fn username(record: &[u8]) -> Option<&[u8]> {
+pub fn database(record: &[u8]) -> Option<&[u8]> {
     extract_csv_field(record, 3)
 }
 
@@ -82,14 +83,14 @@ mod test {
 
     #[test]
     fn test_database() {
-        let line = b"2025-12-01 01:56:57.080 EET,production,app,1637804";
+        let line = b"2025-12-01 01:56:57.080 EET,\"app\",\"production\",1637804";
 
         assert_eq!(database(line), Some(b"production".as_slice()));
     }
 
     #[test]
     fn test_username() {
-        let line = b"2025-12-01 01:56:57.080 EET,production,app,1637804";
+        let line = b"2025-12-01 01:56:57.080 EET,\"app\",\"production\",1637804";
 
         assert_eq!(username(line), Some(b"app".as_slice()));
     }
