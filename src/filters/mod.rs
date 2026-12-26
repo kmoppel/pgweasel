@@ -4,6 +4,7 @@ mod filter_contains_ci;
 mod filter_slow;
 mod locking_filter;
 mod system_filter;
+mod temp_file_filter;
 mod user_filter;
 
 pub use database_filter::DatabaseFilter;
@@ -12,6 +13,7 @@ pub use filter_contains_ci::FilterContainsCi;
 pub use filter_slow::FilterSlow;
 pub use locking_filter::LockingFilter;
 pub use system_filter::SystemFilter;
+pub use temp_file_filter::{TEMP_FILE_NEEDLE, TempFileFilter};
 pub use user_filter::UserFilter;
 
 use crate::format::Format;

@@ -66,6 +66,7 @@ pub fn cli() -> Command {
         )
         .subcommand(peaks_command())
         .subcommand(slow_command())
+        .subcommand(temp_command())
         .subcommand(
             Command::new("system")
                 .args_conflicts_with_subcommands(true)
@@ -99,12 +100,14 @@ pub fn cli() -> Command {
                 .args_conflicts_with_subcommands(true)
                 .args(filelist_args())
         )
-        .subcommand(
-            Command::new("grep")
-                .about("Show log lines containing the given search term")
-                .arg(arg!(<TERM>).help("Search term to look for in log lines"))
-                .args(filelist_args())
-        )
+        .subcommand(grep_command())
+}
+
+fn grep_command() -> Command {
+    Command::new("grep")
+        .about("Show log lines containing the given search term")
+        .arg(arg!(<TERM>).help("Search term to look for in log lines"))
+        .args(filelist_args())
 }
 
 fn peaks_command() -> Command {
@@ -139,6 +142,39 @@ fn slow_command() -> Command {
         .args_conflicts_with_subcommands(true)
         .about("Show queries taking longer than given threshold")
         .arg(arg!(<TRESHOLD>).help("Treshold in format like 10s, 10ms to consider slow query."))
+        .args(filelist_args())
+}
+
+fn temp_command() -> Command {
+    Command::new("temp")
+        .alias("temps")
+        .alias("tmp")
+        .about("Show temporary file usage (on-disk sorts, hashes). Assumes log_temp_files enabled. Parallel query fileset parts are summed into one entry")
+        .subcommand(
+            Command::new("top")
+                .about("Show biggest temporary files by size")
+                .arg(
+                    arg!(--max <MAX>)
+                        .help("Max number of temporary files to show (default 10)")
+                        .value_parser(value_parser!(usize))
+                        .default_value("10"),
+                )
+                .args(filelist_args()),
+        )
+        .subcommand(
+            Command::new("summary")
+                .alias("sum")
+                .alias("stats")
+                .alias("stat")
+                .about("Show count, total, average and max temporary file sizes")
+                .args(filelist_args()),
+        )
+        .args_conflicts_with_subcommands(true)
+        .arg(
+            arg!(--"min-size" <SIZE>)
+                .help("Only show temporary files at least this large, e.g. 10MB, 512kB, 1GB (1024-based). Filesets are compared by summed size")
+                .value_parser(crate::size::parse_size),
+        )
         .args(filelist_args())
 }
 

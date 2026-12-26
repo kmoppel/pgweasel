@@ -5,6 +5,7 @@ mod error_histogram;
 mod peaks;
 mod slow_stats;
 mod stats;
+mod temp_files;
 mod top_slow_query;
 
 use std::any::Any;
@@ -17,6 +18,7 @@ pub use error_histogram::ErrorHistogramAggregator;
 pub use peaks::PeaksAggregator;
 pub use slow_stats::SlowStatsAggregator;
 pub use stats::StatsAggregator;
+pub use temp_files::{TempFilesAggregator, TempFilesMode};
 pub use top_slow_query::TopSlowQueries;
 
 use crate::{error::Result, format::Format, severity::Severity};
