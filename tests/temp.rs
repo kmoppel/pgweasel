@@ -153,7 +153,7 @@ fn temp_reads_csvlog() {
     let file = dir.path().join("temp.csv");
     std::fs::write(
         &file,
-        "2026-12-14 20:51:51.554 UTC,\"postgres\",\"postgres\",245788,\"[local]\",abc,1,\"SELECT\",2026-12-14 20:51:40 UTC,3/2,0,LOG,00000,\"temporary file: path \"\"base/pgsql_tmp/pgsql_tmp245788.9\"\", size 78744442\",,,,,,\"select 1\",,,\"psql\",\"client backend\",,0\n\
+        "2026-12-14 20:51:51.554 UTC,\"krl\",\"appdb\",245788,\"[local]\",abc,1,\"SELECT\",2026-12-14 20:51:40 UTC,3/2,0,LOG,00000,\"temporary file: path \"\"base/pgsql_tmp/pgsql_tmp245788.9\"\", size 78744442\",,,,,,\"select 1\",,,\"psql\",\"client backend\",,0\n\
          2026-12-14 20:51:52.554 UTC,,,245790,,abd,1,,2026-12-14 20:51:40 UTC,4/2,0,LOG,00000,\"temporary file: path \"\"base/pgsql_tmp/pgsql_tmp245789.0.fileset/o1of4.p0.0\"\", size 1024\",,,,,,,,,\"\",\"parallel worker\",,0\n\
          2026-12-14 20:51:52.554 UTC,,,245791,,abe,1,,2026-12-14 20:51:40 UTC,5/2,0,LOG,00000,\"temporary file: path \"\"base/pgsql_tmp/pgsql_tmp245789.0.fileset/o2of4.p0.0\"\", size 2048\",,,,,,,,,\"\",\"parallel worker\",,0\n",
     )
@@ -164,7 +164,7 @@ fn temp_reads_csvlog() {
         .assert()
         .success()
         .stdout(predicates::str::contains(
-            "75.1 MB  postgres@postgres  base/pgsql_tmp/pgsql_tmp245788.9\n",
+            "75.1 MB  krl@appdb  base/pgsql_tmp/pgsql_tmp245788.9\n",
         ))
         .stdout(predicates::str::contains(
             "3.0 kB  -  base/pgsql_tmp/pgsql_tmp245789.0.fileset (2 parts)\n",
