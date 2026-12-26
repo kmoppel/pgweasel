@@ -21,7 +21,7 @@ fn temp_lists_all_entries_with_filesets_summed() {
     // 22 simple temp files + 1 fileset made of 381 parts
     assert_eq!(stdout.lines().count(), 23);
     assert!(stdout.contains(
-        "2026-12-14 20:51:51.554    75.1 MB  postgres@postgres  base/pgsql_tmp/pgsql_tmp245788.9\n"
+        "2026-12-14 20:51:51.554    75.1 MB  postgres@postgres  base/pgsql_tmp/pgsql_tmp245788.9  select * from generate_series(1,5624603) order by 1 limit 2 ;\n"
     ));
     assert!(stdout.contains(
         "2026-12-14 20:59:39.419    49.6 MB  -  base/pgsql_tmp/pgsql_tmp245960.0.fileset (381 parts)\n"
@@ -164,7 +164,7 @@ fn temp_reads_csvlog() {
         .assert()
         .success()
         .stdout(predicates::str::contains(
-            "75.1 MB  krl@appdb  base/pgsql_tmp/pgsql_tmp245788.9\n",
+            "75.1 MB  krl@appdb  base/pgsql_tmp/pgsql_tmp245788.9  select 1\n",
         ))
         .stdout(predicates::str::contains(
             "3.0 kB  -  base/pgsql_tmp/pgsql_tmp245789.0.fileset (2 parts)\n",
@@ -190,4 +190,103 @@ fn temp_respects_time_filters() {
             "pgsql_tmp245960.0.fileset (381 parts)",
         ))
         .stdout(predicates::str::contains("pgsql_tmp245788").not());
+}
+
+#[test]
+fn temp_shows_query_for_every_simple_file() {
+    let output = pgweasel().args(["temp", TEMP_LOG]).output().unwrap();
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let with_query = stdout
+        .lines()
+        .filter(|line| line.contains("  select * from generate_series("))
+        .count();
+    assert_eq!(with_query, 22);
+    // Parallel worker fileset parts have no STATEMENT
+    assert!(stdout.contains("pgsql_tmp245960.0.fileset (381 parts)\n"));
+}
+
+#[test]
+fn temp_output_does_not_depend_on_thread_count() {
+    let run = |threads: &str, args: &[&str]| {
+        let output = pgweasel()
+            .env("RAYON_NUM_THREADS", threads)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        String::from_utf8(output.stdout).unwrap()
+    };
+    for args in [
+        &["temp", TEMP_LOG][..],
+        &["temp", "top", "--max", "5", TEMP_LOG][..],
+    ] {
+        let expected = run("1", args);
+        for threads in ["2", "3", "7", "16", "64"] {
+            assert_eq!(run(threads, args), expected, "threads={threads}");
+        }
+    }
+}
+
+const INTERLEAVED_LOG: &str = "\
+2026-12-14 20:00:00.100 UTC [100] app@db LOG:  temporary file: path \"base/pgsql_tmp/pgsql_tmp100.0\", size 5000000
+2026-12-14 20:00:00.200 UTC [200] app@db LOG:  temporary file: path \"base/pgsql_tmp/pgsql_tmp200.0\", size 9000000
+2026-12-14 20:00:00.200 UTC [200] app@db STATEMENT:  select big
+2026-12-14 20:00:00.100 UTC [100] app@db STATEMENT:  select
+\t  small
+2026-12-14 20:00:01.000 UTC [300] other@db LOG:  temporary file: path \"base/pgsql_tmp/pgsql_tmp300.0\", size 1000
+2026-12-14 20:00:02.000 UTC [300] other@db ERROR:  division by zero
+2026-12-14 20:00:02.000 UTC [300] other@db STATEMENT:  select 1/0
+";
+
+fn write_log(name: &str, contents: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join(name);
+    std::fs::write(&file, contents).unwrap();
+    (dir, file)
+}
+
+#[test]
+fn temp_pairs_interleaved_statements_by_pid() {
+    let (_dir, file) = write_log("interleaved.log", INTERLEAVED_LOG);
+    pgweasel()
+        .args(["temp", file.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(
+            "2026-12-14 20:00:00.100     4.8 MB  app@db  base/pgsql_tmp/pgsql_tmp100.0  select small\n\
+             2026-12-14 20:00:00.200     8.6 MB  app@db  base/pgsql_tmp/pgsql_tmp200.0  select big\n\
+             2026-12-14 20:00:01.000     1000 B  other@db  base/pgsql_tmp/pgsql_tmp300.0\n",
+        );
+}
+
+#[test]
+fn temp_user_filter_keeps_statement_records() {
+    let (_dir, file) = write_log("interleaved.log", INTERLEAVED_LOG);
+    pgweasel()
+        .args(["temp", "--user", "app", file.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("pgsql_tmp100.0  select small\n"))
+        .stdout(predicates::str::contains("pgsql_tmp300.0").not());
+}
+
+#[test]
+fn temp_pairs_statements_in_gzip_logs() {
+    use std::io::Write;
+
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("interleaved.log.gz");
+    let mut encoder = flate2::write::GzEncoder::new(
+        std::fs::File::create(&file).unwrap(),
+        flate2::Compression::default(),
+    );
+    encoder.write_all(INTERLEAVED_LOG.as_bytes()).unwrap();
+    encoder.finish().unwrap();
+
+    pgweasel()
+        .args(["temp", file.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("pgsql_tmp200.0  select big\n"))
+        .stdout(predicates::str::contains("pgsql_tmp100.0  select small\n"));
 }

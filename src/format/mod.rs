@@ -55,6 +55,31 @@ impl Format {
         }
     }
 
+    /// Backend PID of the record.
+    pub fn pid_from_bytes(&self, record: &[u8]) -> Option<u32> {
+        match self {
+            Format::Plain => crate::format::plain::pid(record),
+            Format::Csv => crate::format::csv::pid(record),
+        }
+    }
+
+    /// Query text of a plain-format `STATEMENT:` record. csvlog has no such
+    /// records: the query is a column of the record itself.
+    pub fn statement_from_bytes<'a>(&self, record: &'a [u8]) -> Option<&'a [u8]> {
+        match self {
+            Format::Plain => crate::format::plain::statement(record),
+            Format::Csv => None,
+        }
+    }
+
+    /// csvlog `query` column (raw, with doubled quotes); `None` for plain logs.
+    pub fn query_from_bytes<'a>(&self, record: &'a [u8]) -> Option<&'a [u8]> {
+        match self {
+            Format::Plain => None,
+            Format::Csv => crate::format::csv::query(record).filter(|query| !query.is_empty()),
+        }
+    }
+
     pub fn host_from_bytes(record: &[u8]) -> Option<&[u8]> {
         extract_after_needle(record, b"host=")
     }

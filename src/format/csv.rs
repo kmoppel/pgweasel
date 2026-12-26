@@ -11,6 +11,17 @@ pub fn database(record: &[u8]) -> Option<&[u8]> {
     extract_csv_field(record, 3)
 }
 
+pub fn pid(record: &[u8]) -> Option<u32> {
+    std::str::from_utf8(extract_csv_field(record, 4)?)
+        .ok()?
+        .parse()
+        .ok()
+}
+
+pub fn query(record: &[u8]) -> Option<&[u8]> {
+    extract_csv_field(record, 20)
+}
+
 pub fn command_tag(record: &[u8]) -> Option<&[u8]> {
     extract_csv_field(record, 8)
 }
@@ -93,6 +104,13 @@ mod test {
         let line = b"2025-12-01 01:56:57.080 EET,\"app\",\"production\",1637804";
 
         assert_eq!(username(line), Some(b"app".as_slice()));
+    }
+
+    #[test]
+    fn test_pid_and_query() {
+        let record = b"2026-12-14 20:51:51.554 UTC,\"krl\",\"appdb\",245788,\"[local]\",abc,1,\"SELECT\",2026-12-14 20:51:40 UTC,3/2,0,LOG,00000,\"temporary file: path \"\"x\"\", size 1\",,,,,,\"select 1\",,,\"psql\",\"client backend\",,0";
+        assert_eq!(pid(record), Some(245_788));
+        assert_eq!(query(record), Some(b"select 1".as_slice()));
     }
 
     #[test]
