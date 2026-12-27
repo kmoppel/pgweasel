@@ -99,6 +99,30 @@ fn db_and_no_db_are_mutually_exclusive() {
 }
 
 #[test]
+fn db_and_no_db_conflict_across_subcommand_boundary() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["--db", "prod", "err", "--no-db", "analytics"])
+        .arg("./tests/files/debian_default2.log")
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains(
+            "the argument '--db' cannot be used with '--no-db'",
+        ));
+}
+
+#[test]
+fn user_and_no_user_conflict_across_subcommand_boundary() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["--user", "admin", "err", "--no-user", "report"])
+        .arg("./tests/files/debian_default2.log")
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains(
+            "the argument '--user' cannot be used with '--no-user'",
+        ));
+}
+
+#[test]
 fn database_filter_excludes_other_databases_from_context() -> Result<(), Box<dyn std::error::Error>>
 {
     let mut file = Builder::new().suffix(".log").tempfile()?;

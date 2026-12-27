@@ -1,4 +1,4 @@
-# Rust clone rewrite of pgbadger
+# pgweasel
 
 A simple and fast CLI usage oriented PostgreSQL log parser, somewhat similar to [pgBadger](https://github.com/darold/pgbadger)
 (the most popular PostgreSQL log parser out there).
@@ -9,7 +9,7 @@ pgweasel tries to:
 * be way simpler - less flags, operating rather via commands and sub-commands
 * focus on CLI interactions only - no html / json output
 * be more container and cloud-friendly - no deps, a single binary
-* require zero configuration - does it's best to guess log_line_prefix and everything else it needs
+* require zero configuration - does its best to guess log_line_prefix and everything else it needs
 * be more user-friendly - handles relative time inputs, subcommand aliases, focuses on Pareto needs
 
 ## Table of Contents
@@ -24,7 +24,14 @@ pgweasel tries to:
 
 This project is in BETA. Command / subcommands "API" might change.
 
-MAC & Linux targts passes tests. Windows - needs testers.
+macOS & Linux targets pass tests. Windows - needs testers.
+
+### Supported log formats
+
+* Plain text (stderr) logs - `log_line_prefix` is detected automatically, incl. Debian / RDS / Azure / CloudSQL defaults
+* CSV logs (`*.csv`)
+* Compressed `*.gz` and `*.zip` files
+* Directories - all log files inside are processed
 
 ## Installation
 
@@ -40,9 +47,11 @@ chmod +x ~/.local/bin/pgweasel
 pgweasel -h
 ```
 
+Prebuilt binaries are x86_64 only (Linux, macOS, Windows). On Apple Silicon Macs the macOS binary runs via Rosetta; for other platforms (e.g. aarch64 Linux) install from source.
+
 ### Install from source
 
-Make sure, you have RUST compiler installed. Then:
+Make sure you have the Rust toolchain installed (1.92 or newer). Then:
 
 ```sh
 git clone https://github.com/kmoppel/pgweasel.git
@@ -72,6 +81,12 @@ These filters can be given before or after the subcommand
 | `--user` | | Show records for usernames matching any comma-separated substring |
 | `--no-user` | | Skip records for usernames matching any comma-separated substring; records without username metadata are retained |
 
+`--db` / `--no-db` and `--user` / `--no-user` are mutually exclusive.
+
+- [x] `pgweasel --db "prod,metrics" errors $LOG(s)` / `pgweasel errors --no-db "prod,metrics" $LOG(s)` - Filter database matches for any subcommand, before or after the subcommand
+
+- [x] `pgweasel --user "admin,report" stats $LOG(s)` / `pgweasel stats --no-user "admin,report" $LOG(s)` - Filter username matches for any subcommand
+
 These flags must be given before the subcommand:
 
 | Flag | Short | Description |
@@ -81,25 +96,23 @@ These flags must be given before the subcommand:
 | `--before-context` | `-B` | Show NUM records before each matching record |
 | `--after-context` | `-A` | Show NUM records after each matching record |
 
+- [x] `pgweasel -d errors $LOG(s)` - Show errors plus debug info (processed files, read / execution times)
+
 ### errors [ error | err ]
 
-- [x] `pgweasel errors $LOG(s)` - Show WARN+ (by default) log entries "as is"
+`-l` / `--level` sets the minimum severity: `debug5`..`debug1`, `log`, `info`, `notice`, `warning`, `error` (default), `fatal`, `panic`.
+
+- [x] `pgweasel errors $LOG(s)` (same as `errors list`) - Show ERROR+ (by default) log entries "as is"
 
 - [x] `pgweasel errors --begin 10m $LOG(s)` - Show entries from last 10min
 
-- [x] `pgweasel errors -l error $LOG(s)` - Show ERROR+ entries
+- [x] `pgweasel errors -l warning $LOG(s)` - Show WARNING+ entries
 
-- [x] `pgweasel --db "prod,metrics" errors $LOG(s)` / `pgweasel errors --no-db "prod,metrics" $LOG(s)` - Filter database matches for any subcommand, before or after the subcommand
+- [x] `pgweasel errors top ./tests/files/debian_default2.log` - Show the 20 most frequent ERROR+ messages. Use `--max N` to show more, `-l` to change severity
 
-- [x] `pgweasel --user "admin,report" stats $LOG(s)` / `pgweasel stats --no-user "admin,report" $LOG(s)` - Filter username matches for any subcommand
+- [x] `pgweasel -m "2025-05-21 13:00:00" errors -l log testdata/csvlog_pg14.csv` - Show LOG+ entries with timestamp beginning with '2025-05-21 13:00:00'
 
-- [x] `pgweasel error top ./tests/files/debian_default2.log` - Show top LOG message count
-
-- [x] `pgweasel -m "2025-05-21 13:00:00" errors -l log testdata/csvlog_pg14.csv` - Show LOG entries with timestamp begining with '2025-05-21 13:00:00'
-
-- [x] `pgweasel -m "2025-05-08 12:25:47" errors -l log testdata/csvlog1.csv.gz` - Show LOG entries with timestamp begining with '2025-05-08 12:25:47'
-
-- [x] `pgweasel errors --debug $LOG(s)` - Show LOG entries with debug info including execution time.
+- [x] `pgweasel -m "2025-05-08 12:25:47" errors -l log testdata/csvlog1.csv.gz` - Show LOG+ entries with timestamp beginning with '2025-05-08 12:25:47'
 
 - [x] `pgweasel errors hist $LOG` (`histogram`) - Show a basic vertical histogram of error counts. Default --bucket=1h
 
@@ -109,7 +122,7 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel locks ./tests/files/locking.log` Only show locking entries (incl. deadlocks, recovery conflicts)
 
-### peaks
+### peaks [ peak ]
 
 - [x] `pgweasel peaks $LOG(s)` - Show the "busiest" time periods with most log events, using a 10min bucket by default. Each period also lists its WARNING+ counts.
 
@@ -125,7 +138,7 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel slow top ./testdata/cloudsql.log` - Show top 10 slowest queries.
 
-- [x] `pgweasel slow stats $LOG(s)` - Show query count, maximum, mean, p90, and p95 runtimes grouped by SQL command tag.
+- [x] `pgweasel slow stats $LOG(s)` (`stat`) - Show query count, maximum, mean, p90, and p95 runtimes grouped by SQL command tag.
 
 ### temp [ temps | tmp ]
 
@@ -137,7 +150,7 @@ Shows temporary file usage (on-disk sorts, hashes), logged when `log_temp_files`
 
 - [x] `pgweasel temp top $LOG(s)` - Show top 10 biggest temporary files. Use `--max N` to show more.
 
-- [x] `pgweasel temp summary $LOG(s)` (`sum` | `stats`) - Show count, total, average and max size of all temporary files, simple files and filesets.
+- [x] `pgweasel temp summary $LOG(s)` (`sum` | `stats` | `stat`) - Show count, total, average and max size of all temporary files, simple files and filesets.
 
 Query text (the following `STATEMENT` line) is not shown yet, see #36. Filesets from parallel workers have no user / database in the log prefix, so `--db` / `--user` filters skip them, see #35.
 
@@ -177,11 +190,17 @@ Query text (the following `STATEMENT` line) is not shown yet, see #36. Filesets 
 
 All kinds of feedback and help (PR-s, co-maintainer) would be much appreciated. Hopefully pgweasel will grow into a community project with rock solid quality.
 
-When creating MR, make sure `cargo test` and `cargo fmt --all -- --check` pass. 
+When creating a PR, make sure these pass:
 
-Have sample log files ?
-I've scraped the Postgres mailing archives for *.log attachements (in testdata folder), but they are not much sadly...so if you have some real-life logs from busy or somehow "troublesome" instances, not containing secrets - please add one one via PR or proide some S3 etc link under issues. Thank you!
+```sh
+cargo test
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -W clippy::pedantic
+```
+
+Have sample log files?
+I've scraped the Postgres mailing archives for *.log attachments (in testdata folder), but there are not many sadly... so if you have some real-life logs from busy or somehow "troublesome" instances, not containing secrets - please add one via PR or provide some S3 etc link under issues. Thank you!
 
 ## License
 
-pgweasel is free software distributed under the [Apache Licence](./LICENSE).
+pgweasel is free software distributed under the [Apache License](./LICENSE).

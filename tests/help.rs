@@ -37,13 +37,13 @@ fn errors_command_with_sub_command_help() {
 }
 
 #[test]
-fn slow_command_help_contains_treshold() {
+fn slow_command_help_contains_threshold() {
     let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
 
     cmd.args(["slow", "--help"])
         .assert()
         .success()
-        .stdout(predicates::str::contains("slow [OPTIONS] <TRESHOLD>"))
+        .stdout(predicates::str::contains("slow [OPTIONS] <THRESHOLD>"))
         .stdout(predicates::str::contains("--begin <BEGIN>"))
         .stdout(predicates::str::contains("relative interval"));
 }
@@ -66,4 +66,15 @@ fn version_matches_cargo_package_version() {
         .assert()
         .success()
         .stdout(format!("pgweasel {}\n", env!("CARGO_PKG_VERSION")));
+}
+
+#[test]
+fn slow_top_help_has_description() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["slow", "--help"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains(
+            "top    Show top 10 slowest queries",
+        ));
 }
