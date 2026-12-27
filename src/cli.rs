@@ -132,7 +132,11 @@ fn peaks_command() -> Command {
 
 fn slow_command() -> Command {
     Command::new("slow")
-        .subcommand(Command::new("top").args(filelist_args()))
+        .subcommand(
+            Command::new("top")
+                .about("Show top 10 slowest queries")
+                .args(filelist_args()),
+        )
         .subcommand(
             Command::new("stats")
                 .alias("stat")
@@ -141,7 +145,10 @@ fn slow_command() -> Command {
         )
         .args_conflicts_with_subcommands(true)
         .about("Show queries taking longer than given threshold")
-        .arg(arg!(<TRESHOLD>).help("Treshold in format like 10s, 10ms to consider slow query."))
+        .arg(
+            arg!(<THRESHOLD>)
+                .help("Duration threshold, e.g. 10s, 500ms. Queries running longer are shown"),
+        )
         .args(filelist_args())
 }
 

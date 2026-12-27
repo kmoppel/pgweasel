@@ -81,6 +81,7 @@ fn main() -> Result<()> {
 
     let cli = cli::cli();
     let matches = cli.clone().get_matches();
+    reject_split_global_conflicts(&cli, &matches);
 
     let mut converted_args: ConvertedArgs = ConvertedArgs::parse_from_matches(matches.clone())?;
     converted_args = converted_args.expand_dirs()?;
@@ -153,12 +154,12 @@ fn main() -> Result<()> {
                 converted_args.print_details = false;
                 output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
             } else {
-                let mut treshold = Duration::from_secs(3);
-                if let Some(treshold_str) = sub_matches.get_one::<String>("TRESHOLD") {
-                    treshold = parse_duration(treshold_str)?;
+                let mut threshold = Duration::from_secs(3);
+                if let Some(threshold_str) = sub_matches.get_one::<String>("THRESHOLD") {
+                    threshold = parse_duration(threshold_str)?;
                 }
-                filters.push(Box::new(FilterSlow::new(treshold)));
-                debug!("Using FilterSlow with treshold {treshold:?}");
+                filters.push(Box::new(FilterSlow::new(threshold)));
+                debug!("Using FilterSlow with threshold {threshold:?}");
                 output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
             }
         }
@@ -169,6 +170,24 @@ fn main() -> Result<()> {
     }
 
     Ok(())
+}
+
+/// Clap's `conflicts_with` does not catch a global flag given before the
+/// subcommand and its counterpart given after it (e.g. `--db a err --no-db b`),
+/// so check the merged values here.
+fn reject_split_global_conflicts(cli: &clap::Command, matches: &clap::ArgMatches) {
+    for (include, exclude) in [("db", "no-db"), ("user", "no-user")] {
+        if matches.get_one::<String>(include).is_some()
+            && matches.get_one::<String>(exclude).is_some()
+        {
+            cli.clone()
+                .error(
+                    clap::error::ErrorKind::ArgumentConflict,
+                    format!("the argument '--{include}' cannot be used with '--{exclude}'"),
+                )
+                .exit();
+        }
+    }
 }
 
 /// Filters given as global options (`--db`, `--no-db`, `--user`, `--no-user`).
