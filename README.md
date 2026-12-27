@@ -47,7 +47,15 @@ chmod +x ~/.local/bin/pgweasel
 pgweasel -h
 ```
 
-Prebuilt binaries are x86_64 only (Linux, macOS, Windows). On Apple Silicon Macs the macOS binary runs via Rosetta; for other platforms (e.g. aarch64 Linux) install from source.
+Or on Apple Silicon Macs:
+
+```
+curl -L -o ~/.local/bin/pgweasel https://github.com/kmoppel/pgweasel/releases/download/latest/pgweasel-aarch64-apple-darwin
+chmod +x ~/.local/bin/pgweasel
+pgweasel -h
+```
+
+Prebuilt binaries: x86_64 Linux, x86_64 and arm64 (Apple Silicon) macOS, x86_64 Windows. For other platforms (e.g. aarch64 Linux) install from source.
 
 ### Install from source
 
