@@ -209,6 +209,17 @@ cargo clippy --all-targets -- -W clippy::pedantic
 Have sample log files?
 I've scraped the Postgres mailing archives for *.log attachments (in testdata folder), but there are not many sadly... so if you have some real-life logs from busy or somehow "troublesome" instances, not containing secrets - please add one via PR or provide some S3 etc link under issues. Thank you!
 
+### Releasing
+
+Every push to `main` refreshes the rolling [`latest`](https://github.com/kmoppel/pgweasel/releases/tag/latest) release. For a versioned release, set `version` in `Cargo.toml`, merge to `main`, then push a matching tag:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+CI fails if the tag does not match the `Cargo.toml` version. Tags with a suffix (e.g. `v0.2.0-rc1`) are published as pre-releases.
+
 ## License
 
 pgweasel is free software distributed under the [Apache License](./LICENSE).
