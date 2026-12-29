@@ -45,3 +45,4 @@ Usually changes are done according to GitHub issues which are stated in subject:
 - Sorted output sections use `Vec::sort_by` on collected HashMap entries, sorted descending by count
 - Use `memchr::memmem` for fast byte-level string searches in hot paths
 - Parallel processing via `rayon`; aggregator results merged with `merge_box()`
+- Never include literal database object names from development test logs or other user-supplied log files in source, fixtures, tests, documentation, or commits; replace them with generic names.

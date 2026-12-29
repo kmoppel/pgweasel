@@ -90,7 +90,7 @@ impl Aggregator for TopSlowQueries {
     }
 }
 
-fn format_duration(duration: Duration) -> String {
+pub(super) fn format_duration(duration: Duration) -> String {
     let nanos = duration.as_nanos();
     let millis = (nanos + 500_000) / 1_000_000;
     if millis >= 60_000 {

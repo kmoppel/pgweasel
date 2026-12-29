@@ -35,6 +35,97 @@ fn aggregate_top_slow() {
 }
 
 #[test]
+fn aggregate_slow_queries_by_anonymized_sql() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("aggregate.log");
+    std::fs::write(
+        &file,
+        "2025-01-01 00:00:00.000 UTC [1] app@test LOG:  duration: 10.000 ms  statement: DELETE FROM app.\"Account\" WHERE \"Id\" = 250465;\n\
+         2025-01-01 00:00:01.000 UTC [1] app@test LOG:  duration: 20.000 ms  statement: DELETE FROM app.\"Account\" WHERE \"Id\" = 261657;\n\
+         2025-01-01 00:00:02.000 UTC [1] app@test LOG:  duration: 5.000 ms  statement: SELECT 'one'\n\
+         2025-01-01 00:00:03.000 UTC [1] app@test LOG:  duration: 6.000 ms  statement: SELECT 'two'\n",
+    )
+    .unwrap();
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["slow", "aggregate", file.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("Top 2 queries by total runtime:"))
+        .stdout(predicates::str::contains(
+            "--- 30ms total, 2 occurrence(s), 15ms average, first occurrence: 2025-01-01 00:00:00.000 UTC ---",
+        ))
+        .stdout(predicates::str::contains(
+            "DELETE FROM app.\"Account\" WHERE \"Id\" = ?;",
+        ))
+        .stdout(predicates::str::contains("250465").not())
+        .stdout(predicates::str::contains("261657").not())
+        .stdout(predicates::str::contains(
+            "--- 11ms total, 2 occurrence(s), 5.5ms average, first occurrence: 2025-01-01 00:00:02.000 UTC ---",
+        ))
+        .stdout(predicates::str::contains(
+            "DELETE FROM app.\"Account\" WHERE \"Id\" = ?;\n\n--- 11ms",
+        ))
+        .stdout(predicates::str::contains("SELECT ?"));
+}
+
+#[test]
+fn aggregate_slow_queries_respects_max() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("aggregate.log");
+    std::fs::write(
+        &file,
+        "2025-01-01 00:00:00.000 UTC [1] app@test LOG:  duration: 20.000 ms  statement: DELETE FROM items WHERE id = 1\n\
+         2025-01-01 00:00:01.000 UTC [1] app@test LOG:  duration: 10.000 ms  statement: SELECT 1\n",
+    )
+    .unwrap();
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["slow", "agg", "--max", "1", file.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("Top 1 queries by total runtime:"))
+        .stdout(predicates::str::contains("DELETE FROM items WHERE id = ?"))
+        .stdout(predicates::str::contains("SELECT ?").not());
+}
+
+#[test]
+fn aggregate_slow_queries_supports_agg_alias() {
+    let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
+
+    cmd.args(["slow", "agg", "./tests/files/duration.log"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("queries by total runtime"));
+}
+
+#[test]
+fn frequent_slow_queries_are_ranked_by_occurrence_count() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("frequent.log");
+    std::fs::write(
+        &file,
+        "2025-01-01 00:00:00.000 UTC [1] app@test LOG:  duration: 100.000 ms  statement: DELETE FROM items WHERE id = 1\n\
+         2025-01-01 00:00:01.000 UTC [1] app@test LOG:  duration: 1.000 ms  statement: SELECT * FROM items WHERE id = 1\n\
+         2025-01-01 00:00:02.000 UTC [1] app@test LOG:  duration: 2.000 ms  statement: SELECT * FROM items WHERE id = 2\n\
+         2025-01-01 00:00:03.000 UTC [1] app@test LOG:  duration: 3.000 ms  statement: SELECT * FROM items WHERE id = 3\n",
+    )
+    .unwrap();
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["slow", "frequent", "--max", "1", file.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains(
+            "Top 1 queries by occurrence count:",
+        ))
+        .stdout(predicates::str::contains(
+            "--- 6ms total, 3 occurrence(s), 2ms average, first occurrence: 2025-01-01 00:00:01.000 UTC ---\nSELECT * FROM items WHERE id = ?",
+        ))
+        .stdout(predicates::str::contains("DELETE FROM items").not());
+}
+
+#[test]
 fn aggregate_top_slow_rounds_and_formats_long_duration_headers() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("slow.log");

@@ -74,7 +74,6 @@ fn slow_top_help_has_description() {
         .args(["slow", "--help"])
         .assert()
         .success()
-        .stdout(predicates::str::contains(
-            "top    Show top 10 slowest queries",
-        ));
+        .stdout(predicates::str::contains("top"))
+        .stdout(predicates::str::contains("Show top 10 slowest queries"));
 }

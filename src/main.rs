@@ -48,8 +48,8 @@ use log::{debug, error};
 use crate::{
     aggregators::{
         Aggregator, AutovacuumAggregator, ConnectionsAggregator, ErrorFrequencyAggregator,
-        ErrorHistogramAggregator, PeaksAggregator, SlowStatsAggregator, StatsAggregator,
-        TempFilesAggregator, TempFilesMode, TopSlowQueries,
+        ErrorHistogramAggregator, PeaksAggregator, SlowQueryTotalAggregator, SlowStatsAggregator,
+        StatsAggregator, TempFilesAggregator, TempFilesMode, TopSlowQueries,
     },
     convert_args::ConvertedArgs,
     filters::{Filter, FilterSlow},
@@ -143,25 +143,7 @@ fn main() -> Result<()> {
             )?;
         }
         Some(("slow", sub_matches)) => {
-            if let Some(("top", _)) = sub_matches.subcommand() {
-                debug!("Using TopSlowQueryAggregator");
-                aggregators.push(Box::new(TopSlowQueries::new(10)));
-                converted_args.print_details = false;
-                output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
-            } else if let Some(("stats", _)) = sub_matches.subcommand() {
-                debug!("Using SlowStatsAggregator");
-                aggregators.push(Box::new(SlowStatsAggregator::new()));
-                converted_args.print_details = false;
-                output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
-            } else {
-                let mut threshold = Duration::from_secs(3);
-                if let Some(threshold_str) = sub_matches.get_one::<String>("THRESHOLD") {
-                    threshold = parse_duration(threshold_str)?;
-                }
-                filters.push(Box::new(FilterSlow::new(threshold)));
-                debug!("Using FilterSlow with threshold {threshold:?}");
-                output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
-            }
+            handle_slow_command(sub_matches, converted_args, &mut aggregators, &mut filters)?;
         }
         Some(("temp", sub_matches)) => {
             handle_temp_command(sub_matches, converted_args, &mut aggregators, &mut filters)?;
@@ -170,6 +152,52 @@ fn main() -> Result<()> {
     }
 
     Ok(())
+}
+
+fn handle_slow_command(
+    matches: &clap::ArgMatches,
+    mut converted_args: ConvertedArgs,
+    aggregators: &mut Vec<Box<dyn Aggregator>>,
+    filters: &mut Vec<Box<dyn Filter>>,
+) -> Result<()> {
+    if let Some(("top", _)) = matches.subcommand() {
+        debug!("Using TopSlowQueryAggregator");
+        aggregators.push(Box::new(TopSlowQueries::new(10)));
+        converted_args.print_details = false;
+        return output_results(&converted_args, Severity::Log, aggregators, filters);
+    }
+
+    if let Some(("aggregate", aggregate_matches)) = matches.subcommand() {
+        debug!("Using SlowQueryTotalAggregator");
+        let limit = *aggregate_matches.get_one::<usize>("max").unwrap_or(&10);
+        aggregators.push(Box::new(SlowQueryTotalAggregator::new(limit)));
+        converted_args.print_details = false;
+        return output_results(&converted_args, Severity::Log, aggregators, filters);
+    }
+
+    if let Some(("freq", frequency_matches)) = matches.subcommand() {
+        debug!("Using SlowQueryTotalAggregator by frequency");
+        let limit = *frequency_matches.get_one::<usize>("max").unwrap_or(&10);
+        aggregators.push(Box::new(SlowQueryTotalAggregator::by_frequency(limit)));
+        converted_args.print_details = false;
+        return output_results(&converted_args, Severity::Log, aggregators, filters);
+    }
+
+    if let Some(("stats", _)) = matches.subcommand() {
+        debug!("Using SlowStatsAggregator");
+        aggregators.push(Box::new(SlowStatsAggregator::new()));
+        converted_args.print_details = false;
+        return output_results(&converted_args, Severity::Log, aggregators, filters);
+    }
+
+    let threshold = matches
+        .get_one::<String>("THRESHOLD")
+        .map_or(Ok(Duration::from_secs(3)), |threshold| {
+            parse_duration(threshold)
+        })?;
+    filters.push(Box::new(FilterSlow::new(threshold)));
+    debug!("Using FilterSlow with threshold {threshold:?}");
+    output_results(&converted_args, Severity::Log, aggregators, filters)
 }
 
 /// Clap's `conflicts_with` does not catch a global flag given before the
