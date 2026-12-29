@@ -183,8 +183,11 @@ fn handle_slow_command(
         return output_results(&converted_args, Severity::Log, aggregators, filters);
     }
 
-    if let Some(("stats", _)) = matches.subcommand() {
+    if let Some(("stats", stats_matches)) = matches.subcommand() {
         debug!("Using SlowStatsAggregator");
+        if let Some(pattern) = stats_matches.get_one::<String>("grep") {
+            filters.push(Box::new(crate::filters::FilterRegexCi::new(pattern)?));
+        }
         aggregators.push(Box::new(SlowStatsAggregator::new()));
         converted_args.print_details = false;
         return output_results(&converted_args, Severity::Log, aggregators, filters);

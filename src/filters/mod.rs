@@ -1,6 +1,7 @@
 mod database_filter;
 mod filter_contains;
 mod filter_contains_ci;
+mod filter_regex_ci;
 mod filter_slow;
 mod locking_filter;
 mod system_filter;
@@ -10,6 +11,7 @@ mod user_filter;
 pub use database_filter::DatabaseFilter;
 pub use filter_contains::FilterContains;
 pub use filter_contains_ci::FilterContainsCi;
+pub use filter_regex_ci::FilterRegexCi;
 pub use filter_slow::FilterSlow;
 pub use locking_filter::LockingFilter;
 pub use system_filter::SystemFilter;

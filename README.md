@@ -152,6 +152,8 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel slow stats $LOG(s)` (`stat`) - Show query count, maximum, mean, p90, and p95 runtimes grouped by SQL command tag.
 
+- [x] `pgweasel slow stats --grep 'items' $LOG(s)` - Limit statistics to log records matching a case-insensitive regular expression.
+
 ### temp [ temps | tmp ]
 
 Shows temporary file usage (on-disk sorts, hashes), logged when `log_temp_files` is set. Parts of a parallel query fileset (e.g. `pgsql_tmp245960.0.fileset/o53of64.p0.0`) are summed into one entry per fileset. Sizes use 1024-based units like Postgres (`kB`, `MB`, `GB`).

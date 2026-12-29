@@ -251,6 +251,50 @@ fn slow_statistics_supports_stat_alias_and_csv_command_tags() {
         .stdout(predicates::str::contains("COPY: count=2"));
 }
 
+#[test]
+fn slow_statistics_can_filter_records_with_case_insensitive_regex() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("stats-grep.log");
+    std::fs::write(
+        &file,
+        "2025-01-01 00:00:00.000 UTC [1] app@test LOG:  duration: 10.000 ms  statement: select 1\n\
+         2025-01-01 00:00:01.000 UTC [1] app@test LOG:  duration: 20.000 ms  statement: SELECT 2 FROM ImportantTable\n\
+         2025-01-01 00:00:02.000 UTC [1] app@test LOG:  duration: 30.000 ms  statement: UPDATE items SET value = 1\n",
+    )
+    .unwrap();
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args([
+            "slow",
+            "stats",
+            "--grep",
+            r"from\s+important",
+            file.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("SELECT: count=1"))
+        .stdout(predicates::str::contains("20.00 ms"))
+        .stdout(predicates::str::contains("UPDATE:").not());
+}
+
+#[test]
+fn slow_statistics_rejects_invalid_grep_regex() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("stats-grep.log");
+    std::fs::write(
+        &file,
+        "2025-01-01 00:00:00.000 UTC [1] app@test LOG:  duration: 10.000 ms  statement: SELECT 1\n",
+    )
+    .unwrap();
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["slow", "stats", "--grep", "[", file.to_str().unwrap()])
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("invalid regular expression"));
+}
+
 /// Timestamps falling in a DST gap or repeated hour of the local timezone must
 /// not abort parsing. Europe/Riga skips 03:00-04:00 on 2026-03-29 and repeats
 /// 03:00-04:00 on 2026-10-25.

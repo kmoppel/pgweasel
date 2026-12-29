@@ -169,6 +169,10 @@ fn slow_command() -> Command {
             Command::new("stats")
                 .alias("stat")
                 .about("Show runtime statistics grouped by SQL command tag (alias: stat)")
+                .arg(
+                    arg!(--grep <REGEX>)
+                        .help("Only include records matching this case-insensitive regular expression"),
+                )
                 .args(filelist_args()),
         )
         .args_conflicts_with_subcommands(true)
