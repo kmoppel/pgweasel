@@ -176,6 +176,41 @@ fn error_top_accepts_database_filter_after_subcommand() -> Result<(), Box<dyn st
 }
 
 #[test]
+fn error_top_shows_matching_following_statement() -> Result<(), Box<dyn std::error::Error>> {
+    let mut file = Builder::new().suffix(".log").tempfile()?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:00.000 UTC [42] app@main ERROR:  value exceeds range"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:00.000 UTC [42] app@main STATEMENT:  insert into example values ($1)"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:01.000 UTC [43] app@main ERROR:  value exceeds range"
+    )?;
+    writeln!(
+        file,
+        "2026-12-18 12:00:01.000 UTC [44] app@main STATEMENT:  select unrelated"
+    )?;
+    file.flush()?;
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["err", "top"])
+        .arg(file.path())
+        .assert()
+        .success()
+        .stdout(concat!(
+            "Most frequent error messages:\n",
+            "     2  value exceeds range\n",
+            "        STATEMENT:  insert into example values ($1)\n"
+        ));
+
+    Ok(())
+}
+
+#[test]
 fn errors_are_read_from_all_gzip_members() -> Result<(), Box<dyn std::error::Error>> {
     let mut file = Builder::new().suffix(".log.gz").tempfile()?;
     for message in [

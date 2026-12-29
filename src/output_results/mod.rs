@@ -243,13 +243,35 @@ fn process_stream_record(
         return Ok(());
     }
 
-    if let Some((severity, log_time)) = record_passes(record, filters) {
-        for previous in before_buf.drain(..) {
-            print!("{}", String::from_utf8_lossy(&previous));
+    if let Some(matched) = record_passes(record, filters, aggregators) {
+        if matched.meets_min_severity {
+            for previous in before_buf.drain(..) {
+                print!("{}", String::from_utf8_lossy(&previous));
+            }
+            print!("{}", String::from_utf8_lossy(record));
+            aggragate_record(
+                aggregators,
+                record,
+                &filters.format,
+                matched.severity,
+                matched.log_time,
+                true,
+            )?;
+            *after_remaining = args.after_context;
+        } else {
+            aggragate_record(
+                aggregators,
+                record,
+                &filters.format,
+                matched.severity,
+                matched.log_time,
+                false,
+            )?;
+            if *after_remaining > 0 {
+                print!("{}", String::from_utf8_lossy(record));
+                *after_remaining -= 1;
+            }
         }
-        print!("{}", String::from_utf8_lossy(record));
-        aggragate_record(aggregators, record, &filters.format, severity, log_time)?;
-        *after_remaining = args.after_context;
     } else if *after_remaining > 0 {
         print!("{}", String::from_utf8_lossy(record));
         *after_remaining -= 1;
@@ -327,20 +349,36 @@ fn process_with_context(
             continue;
         }
 
-        if let Some((severity, log_time)) = record_passes(record, filter_container) {
-            for prev in &before_buf {
-                print!("{}", String::from_utf8_lossy(prev));
+        if let Some(matched) = record_passes(record, filter_container, aggregators) {
+            if matched.meets_min_severity {
+                for prev in &before_buf {
+                    print!("{}", String::from_utf8_lossy(prev));
+                }
+                before_buf.clear();
+                print!("{}", String::from_utf8_lossy(record));
+                aggragate_record(
+                    aggregators,
+                    record,
+                    &filter_container.format,
+                    matched.severity,
+                    matched.log_time,
+                    true,
+                )?;
+                after_remaining = after_n;
+            } else {
+                aggragate_record(
+                    aggregators,
+                    record,
+                    &filter_container.format,
+                    matched.severity,
+                    matched.log_time,
+                    false,
+                )?;
+                if after_remaining > 0 {
+                    print!("{}", String::from_utf8_lossy(record));
+                    after_remaining -= 1;
+                }
             }
-            before_buf.clear();
-            print!("{}", String::from_utf8_lossy(record));
-            aggragate_record(
-                aggregators,
-                record,
-                &filter_container.format,
-                severity,
-                log_time,
-            )?;
-            after_remaining = after_n;
         } else if after_remaining > 0 {
             print!("{}", String::from_utf8_lossy(record));
             after_remaining -= 1;
@@ -467,7 +505,12 @@ fn filter_record<'a>(
     let text = String::from_utf8_lossy(record);
     let severity = filters.format.severity_from_string(&text);
     let level: i32 = severity.into();
-    if level < filters.min_severity {
+    let meets_min_severity = level >= filters.min_severity;
+    if !meets_min_severity
+        && !local_aggregators
+            .iter()
+            .any(|aggregator| aggregator.accepts_context_record(record, &filters.format))
+    {
         return Ok(());
     }
 
@@ -491,9 +534,10 @@ fn filter_record<'a>(
         &filters.format,
         severity,
         log_time.instant,
+        meets_min_severity,
     )?;
 
-    if print {
+    if print && meets_min_severity {
         printed.push(record);
     }
     Ok(())
@@ -506,9 +550,12 @@ fn aggragate_record(
     fmt: &Format,
     severity: Severity,
     log_time: DateTime<Local>,
+    meets_min_severity: bool,
 ) -> Result<()> {
     for aggregator in local_aggregators.iter_mut() {
-        aggregator.update(record, fmt, severity, log_time)?;
+        if meets_min_severity || aggregator.accepts_context_record(record, fmt) {
+            aggregator.update(record, fmt, severity, log_time)?;
+        }
     }
     Ok(())
 }
@@ -532,10 +579,17 @@ fn collect_records(bytes: &[u8]) -> Vec<&[u8]> {
     records
 }
 
+struct MatchedRecord {
+    severity: Severity,
+    log_time: DateTime<Local>,
+    meets_min_severity: bool,
+}
+
 fn record_passes(
     record: &[u8],
     filter_container: &FilterContainer<'_>,
-) -> Option<(Severity, DateTime<Local>)> {
+    aggregators: &[Box<dyn Aggregator>],
+) -> Option<MatchedRecord> {
     for filter in &filter_container.filters {
         if !filter.matches(record, &filter_container.format) {
             return None;
@@ -545,7 +599,12 @@ fn record_passes(
     // conversion must be checked. `from_utf8_lossy` borrows for valid input.
     let text = String::from_utf8_lossy(record);
     let severity = filter_container.format.severity_from_string(&text);
-    if i32::from(severity) < filter_container.min_severity {
+    let meets_min_severity = i32::from(severity) >= filter_container.min_severity;
+    if !meets_min_severity
+        && !aggregators
+            .iter()
+            .any(|aggregator| aggregator.accepts_context_record(record, &filter_container.format))
+    {
         return None;
     }
     let log_time = parse_log_time_prefix(&text).ok()?;
@@ -563,7 +622,11 @@ fn record_passes(
             return None;
         }
     }
-    Some((severity, log_time.instant))
+    Some(MatchedRecord {
+        severity,
+        log_time: log_time.instant,
+        meets_min_severity,
+    })
 }
 
 #[inline]

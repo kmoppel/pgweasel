@@ -26,6 +26,10 @@ pub use top_slow_query::TopSlowQueries;
 use crate::{error::Result, format::Format, severity::Severity};
 
 pub trait Aggregator: Send + Sync {
+    fn accepts_context_record(&self, _record: &[u8], _fmt: &Format) -> bool {
+        false
+    }
+
     fn update(
         &mut self,
         record: &[u8],
