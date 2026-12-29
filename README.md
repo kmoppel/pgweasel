@@ -146,6 +146,10 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel slow top ./testdata/cloudsql.log` - Show top 10 slowest queries.
 
+- [x] `pgweasel slow agg $LOG(s)` (`aggregate`) - Sum runtimes for identical and literal-anonymized SQL, showing the top 10 by total runtime. Use `--max N` to change the limit.
+
+- [x] `pgweasel slow freq --max 20 $LOG(s)` (`frequent`) - Show the most frequently occurring identical and literal-anonymized SQL, ranked by occurrence count. The default limit is 10.
+
 - [x] `pgweasel slow stats $LOG(s)` (`stat`) - Show query count, maximum, mean, p90, and p95 runtimes grouped by SQL command tag.
 
 ### temp [ temps | tmp ]
