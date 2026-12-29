@@ -167,7 +167,7 @@ fn handle_slow_command(
         return output_results(&converted_args, Severity::Log, aggregators, filters);
     }
 
-    if let Some(("aggregate", aggregate_matches)) = matches.subcommand() {
+    if let Some(("agg", aggregate_matches)) = matches.subcommand() {
         debug!("Using SlowQueryTotalAggregator");
         let limit = *aggregate_matches.get_one::<usize>("max").unwrap_or(&10);
         aggregators.push(Box::new(SlowQueryTotalAggregator::new(limit)));

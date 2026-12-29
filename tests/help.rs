@@ -59,6 +59,20 @@ fn slow_command_help_contains_subcommand_top() {
 }
 
 #[test]
+fn slow_command_help_lists_subcommand_aliases() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["slow", "--help"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains(
+            "agg".to_owned() + &" ".repeat(4) + "Sum runtimes",
+        ))
+        .stdout(predicates::str::contains("(alias: aggregate)"))
+        .stdout(predicates::str::contains("(alias: frequent)"))
+        .stdout(predicates::str::contains("(alias: stat)"));
+}
+
+#[test]
 fn version_matches_cargo_package_version() {
     let mut cmd = Command::new(cargo::cargo_bin!("pgweasel"));
 

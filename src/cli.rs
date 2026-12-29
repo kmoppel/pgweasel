@@ -138,10 +138,10 @@ fn slow_command() -> Command {
                 .args(filelist_args()),
         )
         .subcommand(
-            Command::new("aggregate")
-                .alias("agg")
+            Command::new("agg")
+                .alias("aggregate")
                 .about(
-                    "Sum runtimes of identical or literal-anonymized queries and show the top results",
+                    "Sum runtimes of identical or literal-anonymized queries and show the top results (alias: aggregate)",
                 )
                 .arg(
                     arg!(--max <MAX>)
@@ -154,7 +154,9 @@ fn slow_command() -> Command {
         .subcommand(
             Command::new("freq")
                 .alias("frequent")
-                .about("Show the most frequent identical or literal-anonymized queries")
+                .about(
+                    "Show the most frequent identical or literal-anonymized queries (alias: frequent)",
+                )
                 .arg(
                     arg!(--max <MAX>)
                         .help("Max number of frequent queries to show (default 10)")
@@ -166,7 +168,7 @@ fn slow_command() -> Command {
         .subcommand(
             Command::new("stats")
                 .alias("stat")
-                .about("Show runtime statistics grouped by SQL command tag")
+                .about("Show runtime statistics grouped by SQL command tag (alias: stat)")
                 .args(filelist_args()),
         )
         .args_conflicts_with_subcommands(true)
