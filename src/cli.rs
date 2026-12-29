@@ -65,6 +65,7 @@ pub fn cli() -> Command {
                 .args_conflicts_with_subcommands(true)
         )
         .subcommand(peaks_command())
+        .subcommand(plans_command())
         .subcommand(slow_command())
         .subcommand(temp_command())
         .subcommand(
@@ -108,6 +109,15 @@ fn grep_command() -> Command {
         .about("Show log lines containing the given search term")
         .arg(arg!(<TERM>).help("Search term to look for in log lines"))
         .args(filelist_args())
+}
+
+fn plans_command() -> Command {
+    Command::new("plans")
+        .alias("plan")
+        .alias("explain")
+        .about("Show auto_explain query plans")
+        .args(filelist_args())
+        .args_conflicts_with_subcommands(true)
 }
 
 fn peaks_command() -> Command {

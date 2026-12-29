@@ -17,6 +17,7 @@
 //!    - [x] top
 //!    - [x] histogram
 //!  - [x] locks
+//!  - [x] plans
 //!  - [x] peaks
 //!  - [x] slow
 //!   - [x] filter by threshold
@@ -95,6 +96,10 @@ fn main() -> Result<()> {
         }
         Some(("locks", _)) => {
             filters.push(Box::new(crate::filters::LockingFilter::new()));
+            output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
+        }
+        Some(("plans", _)) => {
+            filters.push(Box::new(crate::filters::PlanFilter::new()));
             output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }
         Some(("system", _)) => {
