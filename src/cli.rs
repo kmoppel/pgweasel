@@ -167,8 +167,9 @@ fn slow_command() -> Command {
         .subcommand(
             Command::new("agg")
                 .alias("aggregate")
+                .alias("cumulative")
                 .about(
-                    "Sum runtimes of identical or literal-anonymized queries and show the top results (alias: aggregate)",
+                    "Sum runtimes of identical or literal-anonymized queries and show the top results (aliases: aggregate, cumulative)",
                 )
                 .arg(
                     arg!(--max <MAX>)

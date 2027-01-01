@@ -100,6 +100,15 @@ fn aggregate_slow_queries_supports_agg_alias() {
 }
 
 #[test]
+fn aggregate_slow_queries_supports_cumulative_alias() {
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["slow", "cumulative", "./tests/files/duration.log"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("queries by total runtime"));
+}
+
+#[test]
 fn frequent_slow_queries_are_ranked_by_occurrence_count() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("frequent.log");

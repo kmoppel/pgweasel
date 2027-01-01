@@ -67,7 +67,9 @@ fn slow_command_help_lists_subcommand_aliases() {
         .stdout(predicates::str::contains(
             "agg".to_owned() + &" ".repeat(4) + "Sum runtimes",
         ))
-        .stdout(predicates::str::contains("(alias: aggregate)"))
+        .stdout(predicates::str::contains(
+            "(aliases: aggregate, cumulative)",
+        ))
         .stdout(predicates::str::contains("(alias: frequent)"))
         .stdout(predicates::str::contains("(alias: stat)"));
 }
