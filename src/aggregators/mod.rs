@@ -7,6 +7,7 @@ mod slow_query_total;
 mod slow_stats;
 mod stats;
 mod temp_files;
+mod top_plans;
 mod top_slow_query;
 
 use std::any::Any;
@@ -21,6 +22,7 @@ pub use slow_query_total::SlowQueryTotalAggregator;
 pub use slow_stats::SlowStatsAggregator;
 pub use stats::StatsAggregator;
 pub use temp_files::{TempFilesAggregator, TempFilesMode};
+pub use top_plans::TopPlans;
 pub use top_slow_query::TopSlowQueries;
 
 use crate::{error::Result, format::Format, severity::Severity};

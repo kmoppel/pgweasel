@@ -50,7 +50,7 @@ use crate::{
     aggregators::{
         Aggregator, AutovacuumAggregator, ConnectionsAggregator, ErrorFrequencyAggregator,
         ErrorHistogramAggregator, PeaksAggregator, SlowQueryTotalAggregator, SlowStatsAggregator,
-        StatsAggregator, TempFilesAggregator, TempFilesMode, TopSlowQueries,
+        StatsAggregator, TempFilesAggregator, TempFilesMode, TopPlans, TopSlowQueries,
     },
     convert_args::ConvertedArgs,
     filters::{Filter, FilterSlow},
@@ -98,8 +98,21 @@ fn main() -> Result<()> {
             filters.push(Box::new(crate::filters::LockingFilter::new()));
             output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }
-        Some(("plans", _)) => {
-            filters.push(Box::new(crate::filters::PlanFilter::new()));
+        Some(("plans", sub_matches)) => {
+            if let Some(("top", top_matches)) = sub_matches.subcommand() {
+                let limit = *top_matches.get_one::<usize>("max").unwrap_or(&10);
+                aggregators.push(Box::new(TopPlans::new(limit)));
+                converted_args.print_details = false;
+            }
+            let plan_filter = if let Some(("slow", slow_matches)) = sub_matches.subcommand() {
+                let threshold = slow_matches
+                    .get_one::<String>("THRESHOLD")
+                    .map_or(Ok(Duration::ZERO), |threshold| parse_duration(threshold))?;
+                crate::filters::PlanFilter::with_min_duration(threshold)
+            } else {
+                crate::filters::PlanFilter::new()
+            };
+            filters.push(Box::new(plan_filter));
             output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }
         Some(("system", _)) => {

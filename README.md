@@ -120,6 +120,10 @@ These flags must be given before the subcommand:
 
 - [x] `pgweasel plans $LOG(s)` - Show query plans logged by the auto_explain extension (aliases: `plan`, `explain`)
 
+- [x] `pgweasel plans slow 100ms $LOG(s)` - Show auto_explain plans at or above a minimum duration (for example `100ms`, `1s`, or `1 second`)
+
+- [x] `pgweasel plans top --max 10 $LOG(s)` - Show the slowest auto_explain plans (`10` by default)
+
 - [x] `pgweasel -m "2025-05-21 13:00:00" errors -l log testdata/csvlog_pg14.csv` - Show LOG+ entries with timestamp beginning with '2025-05-21 13:00:00'
 
 - [x] `pgweasel -m "2025-05-08 12:25:47" errors -l log testdata/csvlog1.csv.gz` - Show LOG+ entries with timestamp beginning with '2025-05-08 12:25:47'

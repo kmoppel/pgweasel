@@ -116,6 +116,23 @@ fn plans_command() -> Command {
         .alias("plan")
         .alias("explain")
         .about("Show auto_explain query plans")
+        .subcommand(
+            Command::new("slow")
+                .about("Show auto_explain plans with at least the given duration")
+                .arg(arg!(<THRESHOLD>).help("Minimum duration, e.g. 100ms, 1s, or 2 seconds"))
+                .args(filelist_args()),
+        )
+        .subcommand(
+            Command::new("top")
+                .about("Show the slowest auto_explain query plans")
+                .arg(
+                    arg!(--max <MAX>)
+                        .help("Max number of plans to show (default 10)")
+                        .value_parser(value_parser!(usize))
+                        .default_value("10"),
+                )
+                .args(filelist_args()),
+        )
         .args(filelist_args())
         .args_conflicts_with_subcommands(true)
 }
