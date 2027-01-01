@@ -25,7 +25,7 @@ impl Metric {
     }
 
     fn average(&self) -> Option<f64> {
-        (self.count > 0.0).then(|| self.sum / self.count)
+        (self.count > 0.0).then_some(self.sum / self.count)
     }
 }
 
