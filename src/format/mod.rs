@@ -27,6 +27,13 @@ impl Format {
         }
     }
 
+    pub fn exact_severity_from_bytes(&self, record: &[u8]) -> Option<Severity> {
+        match self {
+            Format::Plain => crate::format::plain::severity(record),
+            Format::Csv => crate::format::csv::severity(record),
+        }
+    }
+
     pub fn message_from_bytes<'a>(&self, record: &'a [u8]) -> Option<&'a [u8]> {
         match self {
             Format::Plain => crate::format::plain::message(record),

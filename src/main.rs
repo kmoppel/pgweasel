@@ -48,9 +48,10 @@ use log::{debug, error};
 
 use crate::{
     aggregators::{
-        Aggregator, AutovacuumAggregator, ConnectionsAggregator, ErrorFrequencyAggregator,
-        ErrorHistogramAggregator, PeaksAggregator, SlowQueryTotalAggregator, SlowStatsAggregator,
-        StatsAggregator, TempFilesAggregator, TempFilesMode, TopPlans, TopSlowQueries,
+        Aggregator, AutovacuumAggregator, CheckpointsAggregator, ConnectionsAggregator,
+        ErrorFrequencyAggregator, ErrorHistogramAggregator, PeaksAggregator,
+        SlowQueryTotalAggregator, SlowStatsAggregator, StatsAggregator, TempFilesAggregator,
+        TempFilesMode, TopCheckpoints, TopPlans, TopSlowQueries,
     },
     convert_args::ConvertedArgs,
     filters::{Filter, FilterSlow},
@@ -117,6 +118,16 @@ fn main() -> Result<()> {
         }
         Some(("system", _)) => {
             filters.push(Box::new(crate::filters::SystemFilter::new()));
+            output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
+        }
+        Some(("checkpoints", sub_matches)) => {
+            filters.push(Box::new(crate::filters::CheckpointFilter::new()));
+            if sub_matches.subcommand_name() == Some("top") {
+                aggregators.push(Box::new(TopCheckpoints::new(10)));
+            } else {
+                aggregators.push(Box::new(CheckpointsAggregator::new()));
+            }
+            converted_args.print_details = false;
             output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }
         Some(("connections", _)) => {

@@ -1,3 +1,5 @@
+use crate::severity::Severity;
+
 const SEVERITY_MARKERS: [&[u8]; 12] = [
     b"LOG:",
     b"ERROR:",
@@ -12,6 +14,26 @@ const SEVERITY_MARKERS: [&[u8]; 12] = [
     b"DEBUG4:",
     b"DEBUG5:",
 ];
+
+pub fn severity(record: &[u8]) -> Option<Severity> {
+    let marker = &first_line(record)[severity_marker_start(first_line(record))?..];
+    [
+        (b"LOG:".as_slice(), Severity::Log),
+        (b"ERROR:", Severity::Error),
+        (b"FATAL:", Severity::Fatal),
+        (b"PANIC:", Severity::Panic),
+        (b"WARNING:", Severity::Warning),
+        (b"NOTICE:", Severity::Notice),
+        (b"INFO:", Severity::Info),
+        (b"DEBUG1:", Severity::Debug1),
+        (b"DEBUG2:", Severity::Debug2),
+        (b"DEBUG3:", Severity::Debug3),
+        (b"DEBUG4:", Severity::Debug4),
+        (b"DEBUG5:", Severity::Debug5),
+    ]
+    .into_iter()
+    .find_map(|(prefix, severity)| marker.starts_with(prefix).then_some(severity))
+}
 
 /// Extracts the message text of a plain (stderr) log record.
 ///

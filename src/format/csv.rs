@@ -1,5 +1,25 @@
+use crate::severity::Severity;
+
 pub fn message(record: &[u8]) -> Option<&[u8]> {
     extract_csv_field(record, 14)
+}
+
+pub fn severity(record: &[u8]) -> Option<Severity> {
+    match extract_csv_field(record, 12)? {
+        b"DEBUG5" => Some(Severity::Debug5),
+        b"DEBUG4" => Some(Severity::Debug4),
+        b"DEBUG3" => Some(Severity::Debug3),
+        b"DEBUG2" => Some(Severity::Debug2),
+        b"DEBUG1" => Some(Severity::Debug1),
+        b"LOG" => Some(Severity::Log),
+        b"INFO" => Some(Severity::Info),
+        b"NOTICE" => Some(Severity::Notice),
+        b"WARNING" => Some(Severity::Warning),
+        b"ERROR" => Some(Severity::Error),
+        b"FATAL" => Some(Severity::Fatal),
+        b"PANIC" => Some(Severity::Panic),
+        _ => None,
+    }
 }
 
 // csvlog column order: log_time, user_name, database_name, process_id, ...

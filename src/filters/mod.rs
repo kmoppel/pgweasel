@@ -1,3 +1,4 @@
+mod checkpoint_filter;
 mod database_filter;
 mod filter_contains;
 mod filter_contains_ci;
@@ -9,6 +10,7 @@ mod system_filter;
 mod temp_file_filter;
 mod user_filter;
 
+pub use checkpoint_filter::CheckpointFilter;
 pub use database_filter::DatabaseFilter;
 pub use filter_contains::FilterContains;
 pub use filter_contains_ci::FilterContainsCi;
