@@ -148,6 +148,12 @@ fn checkpoints_command() -> Command {
                 .about("Show the 10 slowest completed checkpoints")
                 .args(filelist_args()),
         )
+        .subcommand(
+            Command::new("stat")
+                .alias("stats")
+                .about("Summarize completed checkpoints and checkpoint types")
+                .args(filelist_args()),
+        )
         .args_conflicts_with_subcommands(true)
         .args(filelist_args())
 }

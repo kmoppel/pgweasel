@@ -1,4 +1,5 @@
 mod autovacuum;
+mod checkpoint_stats;
 mod checkpoints;
 mod connections;
 mod error_frequency;
@@ -15,6 +16,7 @@ mod top_slow_query;
 use std::any::Any;
 
 pub use autovacuum::AutovacuumAggregator;
+pub use checkpoint_stats::CheckpointStatsAggregator;
 pub use checkpoints::CheckpointsAggregator;
 use chrono::{DateTime, Local};
 pub use connections::ConnectionsAggregator;

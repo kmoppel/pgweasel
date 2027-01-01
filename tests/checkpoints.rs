@@ -100,3 +100,46 @@ fn top_separates_entries_with_a_newline() {
 
     assert!(stdout.contains("redo lsn=0/1CDE3C8\n\n--- 15ms ---"));
 }
+
+#[test]
+fn summarizes_checkpoint_metrics_and_types() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("checkpoint-stats.log");
+    std::fs::write(
+        &path,
+        "2027-01-01 20:50:00.000 EET [1] LOG:  checkpoint starting: time\n\
+         2027-01-01 20:50:10.000 EET [1] LOG:  checkpoint complete: wrote 256 buffers (1.5%); write=2.000 s, sync=1.000 s, total=3.000 s\n\
+         2027-01-01 20:50:20.000 EET [1] LOG:  checkpoint starting: immediate force wait\n\
+         2027-01-01 20:50:30.000 EET [1] LOG:  checkpoint complete: wrote 512 buffers (3.0%); write=4.000 s, sync=2.000 s, total=6.000 s\n",
+    )
+    .unwrap();
+
+    Command::new(cargo::cargo_bin!("pgweasel"))
+        .args(["cp", "stats", path.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains(
+            "Checkpoint statistics: 2 completed",
+        ))
+        .stdout(predicates::str::contains(
+            "Bytes written: avg 3.000 MiB, max 4.000 MiB",
+        ))
+        .stdout(predicates::str::contains(
+            "Buffers checkpointed: avg 2.250%, max 3.000%",
+        ))
+        .stdout(predicates::str::contains(
+            "Write time: avg 3.000 s, max 4.000 s",
+        ))
+        .stdout(predicates::str::contains(
+            "Sync time: avg 1.500 s, max 2.000 s",
+        ))
+        .stdout(predicates::str::contains(
+            "Total time: avg 4.500 s, max 6.000 s",
+        ))
+        .stdout(predicates::str::contains(
+            "Average interval between completed checkpoints: 20.000 s",
+        ))
+        .stdout(predicates::str::contains(
+            "Checkpoint counts by type:\n  immediate force wait: 1\n  time: 1",
+        ));
+}

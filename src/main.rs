@@ -48,8 +48,8 @@ use log::{debug, error};
 
 use crate::{
     aggregators::{
-        Aggregator, AutovacuumAggregator, CheckpointsAggregator, ConnectionsAggregator,
-        ErrorFrequencyAggregator, ErrorHistogramAggregator, PeaksAggregator,
+        Aggregator, AutovacuumAggregator, CheckpointStatsAggregator, CheckpointsAggregator,
+        ConnectionsAggregator, ErrorFrequencyAggregator, ErrorHistogramAggregator, PeaksAggregator,
         SlowQueryTotalAggregator, SlowStatsAggregator, StatsAggregator, TempFilesAggregator,
         TempFilesMode, TopCheckpoints, TopPlans, TopSlowQueries,
     },
@@ -122,10 +122,10 @@ fn main() -> Result<()> {
         }
         Some(("checkpoints", sub_matches)) => {
             filters.push(Box::new(crate::filters::CheckpointFilter::new()));
-            if sub_matches.subcommand_name() == Some("top") {
-                aggregators.push(Box::new(TopCheckpoints::new(10)));
-            } else {
-                aggregators.push(Box::new(CheckpointsAggregator::new()));
+            match sub_matches.subcommand_name() {
+                Some("top") => aggregators.push(Box::new(TopCheckpoints::new(10))),
+                Some("stat") => aggregators.push(Box::new(CheckpointStatsAggregator::new())),
+                _ => aggregators.push(Box::new(CheckpointsAggregator::new())),
             }
             converted_args.print_details = false;
             output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
