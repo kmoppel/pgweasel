@@ -1,5 +1,6 @@
 use chrono::{
-    DateTime, Duration, FixedOffset, Local, LocalResult, NaiveDate, NaiveDateTime, Offset, TimeZone,
+    DateTime, Duration, FixedOffset, Local, LocalResult, NaiveDate, NaiveDateTime, NaiveTime,
+    Offset, TimeZone,
 };
 use chrono_tz::Tz;
 use regex::Regex;
@@ -7,6 +8,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::error::Error;
 use std::fmt;
+use std::sync::LazyLock;
 
 #[derive(Debug)]
 pub enum TimeParseError {
@@ -125,9 +127,12 @@ pub fn time_or_interval_string_to_time(
     // Special case for "today"
     if human_input.to_lowercase() == "today" {
         let date = reference_time.date_naive();
-        return Ok(Local
-            .from_local_datetime(&date.and_hms_opt(0, 0, 0).unwrap())
-            .unwrap());
+        return Local
+            .from_local_datetime(&date.and_time(NaiveTime::MIN))
+            .earliest()
+            .ok_or_else(|| {
+                TimeParseError::InvalidFormat(format!("Local midnight does not exist for {date}"))
+            });
     }
 
     // Try parsing time intervals first
@@ -150,10 +155,12 @@ fn parse_time_interval(
     reference_time: DateTime<Local>,
 ) -> Result<DateTime<Local>, TimeParseError> {
     // Parse duration using a comprehensive regex approach
-    let duration_regex =
-        Regex::new(r"^(-?\d+)(ns|us|µs|ms|s|m|min|minutes|h|hours|d|day|days)$").unwrap();
+    static DURATION_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^(-?\d+)(ns|us|µs|ms|s|m|min|minutes|h|hours|d|day|days)$")
+            .expect("duration regex is valid")
+    });
 
-    if let Some(captures) = duration_regex.captures(input) {
+    if let Some(captures) = DURATION_REGEX.captures(input) {
         let value: i64 = captures[1]
             .parse()
             .map_err(|e| TimeParseError::ParseError(format!("Invalid interval value: {e}")))?;
@@ -238,7 +245,7 @@ fn parse_timestamp(
         && input.chars().nth(7) == Some('-')
         && let Ok(date) = NaiveDate::parse_from_str(input, "%Y-%m-%d")
         && let Some(datetime) = Local
-            .from_local_datetime(&date.and_hms_opt(0, 0, 0).unwrap())
+            .from_local_datetime(&date.and_time(NaiveTime::MIN))
             .single()
     {
         return Ok(datetime);

@@ -12,9 +12,9 @@ const PLAN_LOG: &str = "\
 ";
 
 fn write_log(contents: &str) -> (tempfile::TempDir, std::path::PathBuf) {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().expect("create temp dir");
     let file = dir.path().join("plans.log");
-    std::fs::write(&file, contents).unwrap();
+    std::fs::write(&file, contents).expect("write log file");
     (dir, file)
 }
 

@@ -46,7 +46,7 @@ impl Aggregator for ConnectionsAggregator {
         let message =
             fmt.message_from_bytes(record)
                 .ok_or(crate::Error::NotAbleToExtractMessage {
-                    record: String::from_utf8(record.to_vec()).unwrap(),
+                    record: String::from_utf8_lossy(record).into_owned(),
                 })?;
         if (severity == Severity::Fatal)
             && (memchr::memmem::find(record, b"password authentication failed").is_some()

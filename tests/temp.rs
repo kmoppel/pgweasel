@@ -149,7 +149,7 @@ fn temp_summary_alias_stats() {
 
 #[test]
 fn temp_reads_csvlog() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().expect("create temp dir");
     let file = dir.path().join("temp.csv");
     std::fs::write(
         &file,
@@ -239,9 +239,9 @@ const INTERLEAVED_LOG: &str = "\
 ";
 
 fn write_log(name: &str, contents: &str) -> (tempfile::TempDir, std::path::PathBuf) {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().expect("create temp dir");
     let file = dir.path().join(name);
-    std::fs::write(&file, contents).unwrap();
+    std::fs::write(&file, contents).expect("write log file");
     (dir, file)
 }
 
@@ -274,7 +274,7 @@ fn temp_user_filter_keeps_statement_records() {
 fn temp_pairs_statements_in_gzip_logs() {
     use std::io::Write;
 
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().expect("create temp dir");
     let file = dir.path().join("interleaved.log.gz");
     let mut encoder = flate2::write::GzEncoder::new(
         std::fs::File::create(&file).unwrap(),

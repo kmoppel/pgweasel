@@ -4,7 +4,7 @@ use predicates::prelude::PredicateBooleanExt;
 use std::process::Command;
 
 fn checkpoint_log() -> (tempfile::TempDir, std::path::PathBuf) {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().expect("create temp dir");
     let path = dir.path().join("checkpoints.log");
     std::fs::write(
         &path,
@@ -16,7 +16,7 @@ fn checkpoint_log() -> (tempfile::TempDir, std::path::PathBuf) {
          2027-01-01 20:50:25.768 EET [1] LOG:  checkpoint complete: shutdown fast: total=4.745 s\n\
          2027-01-01 20:50:26.768 EET [1] LOG:  unrelated checkpoint complete: total=888.000 s\n",
     )
-    .unwrap();
+    .expect("write log file");
     (dir, path)
 }
 
@@ -103,7 +103,7 @@ fn top_separates_entries_with_a_newline() {
 
 #[test]
 fn summarizes_checkpoint_metrics_and_types() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().expect("create temp dir");
     let path = dir.path().join("checkpoint-stats.log");
     std::fs::write(
         &path,

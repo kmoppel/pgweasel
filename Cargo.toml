@@ -35,3 +35,6 @@ tempfile = "3"
 
 [profile.release]
 debug = true
+
+[lints.clippy]
+unwrap_used = "deny"
