@@ -51,7 +51,7 @@ use crate::{
         Aggregator, AutovacuumAggregator, CheckpointStatsAggregator, CheckpointsAggregator,
         ConnectionsAggregator, ErrorFrequencyAggregator, ErrorHistogramAggregator, PeaksAggregator,
         SlowQueryTotalAggregator, SlowStatsAggregator, StatsAggregator, TempFilesAggregator,
-        TempFilesMode, TopCheckpoints, TopPlans, TopSlowQueries,
+        TempFilesMode, TopAutovacuum, TopCheckpoints, TopPlans, TopSlowQueries,
     },
     convert_args::ConvertedArgs,
     filters::{Filter, FilterSlow},
@@ -135,10 +135,8 @@ fn main() -> Result<()> {
             converted_args.print_details = false;
             output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
         }
-        Some(("autovacuum", _)) => {
-            aggregators.push(Box::new(AutovacuumAggregator::new()));
-            converted_args.print_details = false;
-            output_results(&converted_args, Severity::Log, &mut aggregators, &filters)?;
+        Some(("autovacuum", sub_matches)) => {
+            handle_autovacuum_command(sub_matches, converted_args, &mut aggregators, &filters)?;
         }
         Some(("grep", sub_matches)) => {
             let term = sub_matches
@@ -181,6 +179,22 @@ fn main() -> Result<()> {
     }
 
     Ok(())
+}
+
+fn handle_autovacuum_command(
+    matches: &clap::ArgMatches,
+    mut converted_args: ConvertedArgs,
+    aggregators: &mut Vec<Box<dyn Aggregator>>,
+    filters: &Vec<Box<dyn Filter>>,
+) -> Result<()> {
+    if let Some(("top", top_matches)) = matches.subcommand() {
+        let limit = *top_matches.get_one::<usize>("max").unwrap_or(&10);
+        aggregators.push(Box::new(TopAutovacuum::new(limit)));
+    } else {
+        aggregators.push(Box::new(AutovacuumAggregator::new()));
+    }
+    converted_args.print_details = false;
+    output_results(&converted_args, Severity::Log, aggregators, filters)
 }
 
 fn handle_slow_command(

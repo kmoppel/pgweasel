@@ -127,31 +127,36 @@ impl Aggregator for AutovacuumAggregator {
 }
 
 fn is_autovacuum_record(record: &[u8], fmt: &Format) -> bool {
-    if fmt
-        .message_from_bytes(record)
-        .is_some_and(is_autovacuum_message)
-    {
-        return true;
-    }
-
-    if !matches!(fmt, Format::Plain) {
-        return false;
-    }
-
-    let first_line_end = memchr::memchr(b'\n', record).unwrap_or(record.len());
-    let first_line = &record[..first_line_end];
-    let Some(level) = first_line.windows(4).rposition(|bytes| bytes == b"LOG:") else {
-        return false;
-    };
-    let message = &first_line[level + 4..];
-    let start = message
-        .iter()
-        .position(|byte| !byte.is_ascii_whitespace())
-        .unwrap_or(message.len());
-    is_autovacuum_message(&message[start..])
+    record_message(record, fmt).is_some_and(is_autovacuum_message)
 }
 
-fn is_autovacuum_message(message: &[u8]) -> bool {
+/// Message text of a record, including continuation lines. Plain logs whose
+/// prefix the format parser cannot split fall back to the text after the last
+/// `LOG:` on the first line.
+pub(super) fn record_message<'a>(record: &'a [u8], fmt: &Format) -> Option<&'a [u8]> {
+    let Format::Plain = fmt else {
+        return fmt.message_from_bytes(record);
+    };
+
+    // The plain parser returns a suffix of the first line; widen it to the
+    // whole record so continuation lines stay attached.
+    let first_line_end = memchr::memchr(b'\n', record).unwrap_or(record.len());
+    if let Some(message) = fmt.message_from_bytes(record)
+        && (is_autovacuum_message(message) || is_autoanalyze_message(message))
+    {
+        return Some(&record[first_line_end - message.len()..]);
+    }
+
+    let first_line = &record[..first_line_end];
+    let level = first_line.windows(4).rposition(|bytes| bytes == b"LOG:")?;
+    Some(record[level + 4..].trim_ascii_start())
+}
+
+pub(super) fn is_autoanalyze_message(message: &[u8]) -> bool {
+    message.starts_with(b"automatic analyze of table ")
+}
+
+pub(super) fn is_autovacuum_message(message: &[u8]) -> bool {
     message.starts_with(b"automatic vacuum of table ")
         || message.starts_with(b"automatic aggressive vacuum of table ")
 }
@@ -264,7 +269,7 @@ impl RunningStat {
     }
 }
 
-fn line_containing<'a>(record: &'a [u8], marker: &[u8]) -> Option<&'a [u8]> {
+pub(super) fn line_containing<'a>(record: &'a [u8], marker: &[u8]) -> Option<&'a [u8]> {
     let start = memmem::find(record, marker)?;
     let line_start = record[..start]
         .iter()
@@ -275,12 +280,12 @@ fn line_containing<'a>(record: &'a [u8], marker: &[u8]) -> Option<&'a [u8]> {
     Some(&record[line_start..line_end])
 }
 
-fn number_after(text: &[u8], marker: &[u8]) -> Option<f64> {
+pub(super) fn number_after(text: &[u8], marker: &[u8]) -> Option<f64> {
     let start = memmem::find(text, marker)? + marker.len();
     number_from_start(&text[start..])
 }
 
-fn number_before(text: &[u8], marker: &[u8]) -> Option<f64> {
+pub(super) fn number_before(text: &[u8], marker: &[u8]) -> Option<f64> {
     let end = memmem::find(text, marker)?;
     let mut start = end;
     while start > 0 && is_number_byte(text[start - 1]) {

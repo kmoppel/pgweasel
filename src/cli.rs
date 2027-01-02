@@ -89,13 +89,7 @@ pub fn cli() -> Command {
                 .args(filelist_args())
                 .args_conflicts_with_subcommands(true)
         )
-        .subcommand(
-            Command::new("autovacuum")
-                .alias("av")
-                .about("Summarize I/O, buffer, and WAL statistics from automatic vacuum records")
-                .args(filelist_args())
-                .args_conflicts_with_subcommands(true)
-        )
+        .subcommand(autovacuum_command())
         .subcommand(
             Command::new("stats")
                 .about("Summary of log events - counts / frequency of errors, connections, checkpoints, autovacuums")
@@ -129,6 +123,25 @@ fn plans_command() -> Command {
                 .arg(
                     arg!(--max <MAX>)
                         .help("Max number of plans to show (default 10)")
+                        .value_parser(value_parser!(usize))
+                        .default_value("10"),
+                )
+                .args(filelist_args()),
+        )
+        .args(filelist_args())
+        .args_conflicts_with_subcommands(true)
+}
+
+fn autovacuum_command() -> Command {
+    Command::new("autovacuum")
+        .alias("av")
+        .about("Summarize I/O, buffer, and WAL statistics from automatic vacuum records")
+        .subcommand(
+            Command::new("top")
+                .about("Show the longest running automatic vacuum and analyze operations")
+                .arg(
+                    arg!(--max <MAX>)
+                        .help("Max number of runs to show (default 10)")
                         .value_parser(value_parser!(usize))
                         .default_value("10"),
                 )

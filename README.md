@@ -191,6 +191,7 @@ Query text (the following `STATEMENT` line) is not shown yet, see #36. Filesets 
 ### autovacuum [ av ]
 
 - [x] `pgweasel autovacuum $LOG(s)` - Summarize average, minimum, and maximum I/O timings and rates, buffer usage, and WAL usage for automatic vacuum records.
+- [x] `pgweasel autovacuum top [--max N] $LOG(s)` - Show the N (default 10) longest running automatic vacuum and analyze operations by elapsed time, with log time, type, table, CPU user / system time, read / write rates and WAL bytes.
 
 ### connections [ conn | conns ]
 
