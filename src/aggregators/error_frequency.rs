@@ -1,6 +1,7 @@
 use std::{
     any::Any,
     collections::{HashMap, HashSet},
+    sync::Arc,
 };
 
 use chrono::{DateTime, Local};
@@ -17,13 +18,14 @@ struct ErrorCount {
 
 #[derive(Clone)]
 struct PendingError {
-    message: String,
+    message: Arc<str>,
     log_time: DateTime<Local>,
 }
 
 #[derive(Clone, Default)]
 pub struct ErrorFrequencyAggregator {
-    counts: HashMap<String, ErrorCount>,
+    // Keys are shared with `pending` so repeated messages never allocate.
+    counts: HashMap<Arc<str>, ErrorCount>,
     limit: usize,
     pending: HashMap<Pid, PendingError>,
     leading: HashMap<Pid, (DateTime<Local>, String)>,
@@ -45,7 +47,7 @@ impl ErrorFrequencyAggregator {
         let mut entries: Vec<_> = self
             .counts
             .iter()
-            .map(|(message, entry)| (message.as_str(), entry))
+            .map(|(message, entry)| (message.as_ref(), entry))
             .collect();
         entries.sort_unstable_by(|a, b| b.1.count.cmp(&a.1.count).then_with(|| a.0.cmp(b.0)));
         entries.truncate(self.limit);
@@ -56,15 +58,38 @@ impl ErrorFrequencyAggregator {
         &mut self,
         record: &[u8],
         fmt: &Format,
-        message: String,
+        message: &[u8],
         log_time: DateTime<Local>,
     ) {
-        self.counts.entry(message.clone()).or_default().count += 1;
+        // Borrowed when the bytes are valid UTF-8, so lookups of known messages do not allocate.
+        let message = String::from_utf8_lossy(message);
+        let message: &str = &message;
+        if let Some(entry) = self.counts.get_mut(message) {
+            entry.count += 1;
+        } else {
+            self.counts.insert(
+                Arc::from(message),
+                ErrorCount {
+                    count: 1,
+                    statement: None,
+                },
+            );
+        }
 
         if matches!(fmt, Format::Plain) {
             let pid = fmt.pid_from_bytes(record);
             self.seen.insert(pid);
-            self.pending.insert(pid, PendingError { message, log_time });
+            let (key, _) = self
+                .counts
+                .get_key_value(message)
+                .expect("message was counted above");
+            self.pending.insert(
+                pid,
+                PendingError {
+                    message: Arc::clone(key),
+                    log_time,
+                },
+            );
         }
     }
 
@@ -77,16 +102,19 @@ impl ErrorFrequencyAggregator {
     ) {
         let pid = fmt.pid_from_bytes(record);
         let first_for_pid = self.seen.insert(pid);
-        let statement = String::from_utf8_lossy(statement).into_owned();
+        // Convert only when the statement is actually stored.
         if let Some(pending) = self.pending.remove(&pid) {
             if pending.log_time == log_time
-                && let Some(entry) = self.counts.get_mut(&pending.message)
+                && let Some(entry) = self.counts.get_mut(&*pending.message)
                 && entry.statement.is_none()
             {
-                entry.statement = Some(statement);
+                entry.statement = Some(String::from_utf8_lossy(statement).into_owned());
             }
         } else if first_for_pid {
-            self.leading.insert(pid, (log_time, statement));
+            self.leading.insert(
+                pid,
+                (log_time, String::from_utf8_lossy(statement).into_owned()),
+            );
         }
     }
 }
@@ -113,12 +141,7 @@ impl Aggregator for ErrorFrequencyAggregator {
                 .ok_or(crate::Error::NotAbleToExtractMessage {
                     record: String::from_utf8_lossy(record).into_owned(),
                 })?;
-        self.add_error(
-            record,
-            fmt,
-            String::from_utf8_lossy(message).into_owned(),
-            log_time,
-        );
+        self.add_error(record, fmt, message, log_time);
         //// This code is executed in threads, so we cannot apply here the top-N logic directly
         //// Instead, we will do it in the merge_box method
         Ok(())
@@ -131,7 +154,7 @@ impl Aggregator for ErrorFrequencyAggregator {
             .expect("Aggregator type mismatch");
 
         for (message, other_entry) in &other.counts {
-            let entry = self.counts.entry(message.clone()).or_default();
+            let entry = self.counts.entry(Arc::clone(message)).or_default();
             entry.count += other_entry.count;
             if entry.statement.is_none() {
                 entry.statement.clone_from(&other_entry.statement);
@@ -141,7 +164,7 @@ impl Aggregator for ErrorFrequencyAggregator {
         for (pid, (log_time, statement)) in &other.leading {
             if let Some(pending) = self.pending.remove(pid)
                 && pending.log_time == *log_time
-                && let Some(entry) = self.counts.get_mut(&pending.message)
+                && let Some(entry) = self.counts.get_mut(&*pending.message)
                 && entry.statement.is_none()
             {
                 entry.statement = Some(statement.clone());
@@ -188,14 +211,14 @@ mod tests {
         let first_worker = ErrorFrequencyAggregator {
             counts: HashMap::from([
                 (
-                    "global winner".to_string(),
+                    "global winner".into(),
                     ErrorCount {
                         count: 2,
                         statement: None,
                     },
                 ),
                 (
-                    "local leader".to_string(),
+                    "local leader".into(),
                     ErrorCount {
                         count: 4,
                         statement: None,
@@ -207,7 +230,7 @@ mod tests {
         };
         let second_worker = ErrorFrequencyAggregator {
             counts: HashMap::from([(
-                "global winner".to_string(),
+                "global winner".into(),
                 ErrorCount {
                     count: 3,
                     statement: None,
@@ -243,7 +266,7 @@ mod tests {
         let mut aggregate = ErrorFrequencyAggregator::new(2);
         let worker = ErrorFrequencyAggregator {
             counts: (0..10_000)
-                .map(|index| (format!("message {index}"), ErrorCount::default()))
+                .map(|index| (format!("message {index}").into(), ErrorCount::default()))
                 .collect(),
             limit: 2,
             ..Default::default()
@@ -286,5 +309,43 @@ mod tests {
             aggregate.counts["failure"].statement.as_deref(),
             Some("select 1")
         );
+    }
+
+    #[test]
+    fn repeated_message_reuses_stored_key() {
+        let log_time = Local.with_ymd_and_hms(2026, 12, 18, 12, 0, 0).unwrap();
+        let mut aggregator = ErrorFrequencyAggregator::new(20);
+
+        for pid in [1, 2, 3] {
+            let record = format!("2026-12-18 12:00:00.000 UTC [{pid}] app@main ERROR:  failure");
+            aggregator
+                .update(record.as_bytes(), &Format::Plain, Severity::Error, log_time)
+                .unwrap();
+        }
+
+        assert_eq!(aggregator.counts.len(), 1);
+        assert_eq!(aggregator.counts["failure"].count, 3);
+        let (key, _) = aggregator.counts.get_key_value("failure").unwrap();
+        for pending in aggregator.pending.values() {
+            assert!(
+                Arc::ptr_eq(key, &pending.message),
+                "pending errors must share the counted key instead of copying it"
+            );
+        }
+    }
+
+    #[test]
+    fn invalid_utf8_messages_are_counted_lossily() {
+        let log_time = Local.with_ymd_and_hms(2026, 12, 18, 12, 0, 0).unwrap();
+        let mut aggregator = ErrorFrequencyAggregator::new(20);
+        let record = b"2026-12-18 12:00:00.000 UTC [1] app@main ERROR:  bad \xff byte";
+
+        for _ in 0..2 {
+            aggregator
+                .update(record, &Format::Plain, Severity::Error, log_time)
+                .unwrap();
+        }
+
+        assert_eq!(aggregator.counts["bad \u{fffd} byte"].count, 2);
     }
 }
