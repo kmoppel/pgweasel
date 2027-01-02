@@ -1,38 +1,38 @@
 use crate::severity::Severity;
 
-const SEVERITY_MARKERS: [&[u8]; 12] = [
-    b"LOG:",
-    b"ERROR:",
-    b"FATAL:",
-    b"PANIC:",
-    b"WARNING:",
-    b"NOTICE:",
-    b"INFO:",
-    b"DEBUG1:",
-    b"DEBUG2:",
-    b"DEBUG3:",
-    b"DEBUG4:",
-    b"DEBUG5:",
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MarkerKind {
+    Severity(Severity),
+    Statement,
+}
+
+/// Markers that end the `log_line_prefix`. Severities come first so that
+/// `SEVERITY_MARKERS` can be a prefix slice of this array.
+const MARKERS: [(&[u8], MarkerKind); 13] = [
+    (b"LOG:", MarkerKind::Severity(Severity::Log)),
+    (b"ERROR:", MarkerKind::Severity(Severity::Error)),
+    (b"FATAL:", MarkerKind::Severity(Severity::Fatal)),
+    (b"PANIC:", MarkerKind::Severity(Severity::Panic)),
+    (b"WARNING:", MarkerKind::Severity(Severity::Warning)),
+    (b"NOTICE:", MarkerKind::Severity(Severity::Notice)),
+    (b"INFO:", MarkerKind::Severity(Severity::Info)),
+    (b"DEBUG1:", MarkerKind::Severity(Severity::Debug1)),
+    (b"DEBUG2:", MarkerKind::Severity(Severity::Debug2)),
+    (b"DEBUG3:", MarkerKind::Severity(Severity::Debug3)),
+    (b"DEBUG4:", MarkerKind::Severity(Severity::Debug4)),
+    (b"DEBUG5:", MarkerKind::Severity(Severity::Debug5)),
+    // `STATEMENT:` line that Postgres writes after a message when
+    // `log_min_error_statement` allows it. Not a severity, but it ends the prefix.
+    (b"STATEMENT:", MarkerKind::Statement),
 ];
 
+const SEVERITY_MARKERS: &[(&[u8], MarkerKind)] = MARKERS.split_at(12).0;
+
 pub fn severity(record: &[u8]) -> Option<Severity> {
-    let marker = &first_line(record)[severity_marker_start(first_line(record))?..];
-    [
-        (b"LOG:".as_slice(), Severity::Log),
-        (b"ERROR:", Severity::Error),
-        (b"FATAL:", Severity::Fatal),
-        (b"PANIC:", Severity::Panic),
-        (b"WARNING:", Severity::Warning),
-        (b"NOTICE:", Severity::Notice),
-        (b"INFO:", Severity::Info),
-        (b"DEBUG1:", Severity::Debug1),
-        (b"DEBUG2:", Severity::Debug2),
-        (b"DEBUG3:", Severity::Debug3),
-        (b"DEBUG4:", Severity::Debug4),
-        (b"DEBUG5:", Severity::Debug5),
-    ]
-    .into_iter()
-    .find_map(|(prefix, severity)| marker.starts_with(prefix).then_some(severity))
+    match find_marker(first_line(record), SEVERITY_MARKERS)?.kind {
+        MarkerKind::Severity(severity) => Some(severity),
+        MarkerKind::Statement => None,
+    }
 }
 
 /// Extracts the message text of a plain (stderr) log record.
@@ -95,18 +95,10 @@ pub fn username(record: &[u8]) -> Option<&[u8]> {
     Some(&token[..username_end])
 }
 
-/// `STATEMENT:` line that Postgres writes after a message when
-/// `log_min_error_statement` allows it. Not a severity, but it ends the prefix.
-const STATEMENT_MARKER: &[u8] = b"STATEMENT:";
-
 /// Query text of a `STATEMENT:  ...` record, or `None` for any other record.
 pub fn statement(record: &[u8]) -> Option<&[u8]> {
-    let first_line = first_line(record);
-    let start = marker_start(first_line, STATEMENT_MARKER)?;
-    if severity_marker_start(first_line).is_some_and(|severity| severity < start) {
-        return None;
-    }
-    Some(record[start + STATEMENT_MARKER.len()..].trim_ascii())
+    let marker = find_marker(first_line(record), &MARKERS)?;
+    (marker.kind == MarkerKind::Statement).then(|| record[marker.end..].trim_ascii())
 }
 
 /// Backend PID from the record prefix: `[1234]` (`%p` in brackets) or `pid=1234`.
@@ -139,48 +131,43 @@ fn first_line(record: &[u8]) -> &[u8] {
 
 /// Start of the severity (or `STATEMENT:`) marker, i.e. the end of the prefix.
 fn prefix_end(line: &[u8]) -> Option<usize> {
-    match (
-        severity_marker_start(line),
-        marker_start(line, STATEMENT_MARKER),
-    ) {
-        (Some(severity), Some(statement)) => Some(severity.min(statement)),
-        (severity, statement) => severity.or(statement),
-    }
+    find_marker(line, &MARKERS).map(|marker| marker.start)
 }
 
 /// Position right after the earliest severity marker that is followed by a space
 /// and preceded by a non-alphanumeric byte (or the start of the line).
 fn severity_marker_end(line: &[u8]) -> Option<usize> {
-    severity_marker_start(line).map(|start| {
-        let marker_len = SEVERITY_MARKERS
-            .iter()
-            .find(|marker| line[start..].starts_with(marker))
-            .expect("severity marker exists")
-            .len();
-        start + marker_len
-    })
+    find_marker(line, SEVERITY_MARKERS).map(|marker| marker.end)
 }
 
-fn severity_marker_start(line: &[u8]) -> Option<usize> {
-    SEVERITY_MARKERS
-        .iter()
-        .filter_map(|marker| marker_start(line, marker))
-        .min()
+struct FoundMarker {
+    start: usize,
+    end: usize,
+    kind: MarkerKind,
 }
 
-/// First position of `marker` that is followed by a space and preceded by a
+/// Earliest marker from `markers` that is followed by a space and preceded by a
 /// non-alphanumeric byte (or the start of the line).
-fn marker_start(line: &[u8], marker: &[u8]) -> Option<usize> {
-    memchr::memmem::find_iter(line, marker).find(|pos| {
-        let end = pos + marker.len();
-        let followed_by_space = line.get(end) == Some(&b' ');
-        let word_start = *pos == 0 || !line[pos - 1].is_ascii_alphanumeric();
-        followed_by_space && word_start
+///
+/// Every marker ends with `:`, so only `": "` positions are candidates. This
+/// avoids building a substring searcher per marker for every record.
+fn find_marker(line: &[u8], markers: &[(&[u8], MarkerKind)]) -> Option<FoundMarker> {
+    colon_space_positions(line).find_map(|colon| {
+        let end = colon + 1;
+        markers.iter().find_map(|&(marker, kind)| {
+            let start = end.checked_sub(marker.len())?;
+            let word_start = start == 0 || !line[start - 1].is_ascii_alphanumeric();
+            (word_start && &line[start..end] == marker).then_some(FoundMarker { start, end, kind })
+        })
     })
+}
+
+fn colon_space_positions(line: &[u8]) -> impl Iterator<Item = usize> + '_ {
+    memchr::memchr_iter(b':', line).filter(|&colon| line.get(colon + 1) == Some(&b' '))
 }
 
 fn first_colon_space_end(line: &[u8]) -> Option<usize> {
-    memchr::memmem::find(line, b": ").map(|pos| pos + 1)
+    colon_space_positions(line).next().map(|colon| colon + 1)
 }
 
 #[cfg(test)]
@@ -296,5 +283,32 @@ mod test {
         let record = b"2026-12-14 20:51:51.554 UTC [245788] app@prod STATEMENT:  select 1";
         assert_eq!(username(record), Some(b"app".as_slice()));
         assert_eq!(database(record), Some(b"prod".as_slice()));
+    }
+
+    #[test]
+    fn marker_must_start_a_word_and_be_followed_by_space() {
+        // `XLOG:` is not `LOG:`, and `LOG:x` has no space after the colon.
+        let line = b"2026-12-14 20:51:51.554 UTC [1] XLOG: a LOG:x b WARNING:  real warning";
+        assert_eq!(severity(line), Some(Severity::Warning));
+        assert_eq!(message(line), Some(b"real warning".as_slice()));
+    }
+
+    #[test]
+    fn earliest_marker_wins_over_later_markers() {
+        let line = b"2026-12-14 20:51:51.554 UTC [1] a@b LOG:  text ERROR:  more";
+        assert_eq!(severity(line), Some(Severity::Log));
+        assert_eq!(message(line), Some(b"text ERROR:  more".as_slice()));
+
+        let line = b"2026-12-14 20:51:51.554 UTC [7] a@b STATEMENT:  select 'ERROR:  x'";
+        assert_eq!(statement(line), Some(b"select 'ERROR:  x'".as_slice()));
+        assert_eq!(pid(line), Some(7));
+    }
+
+    #[test]
+    fn marker_at_line_start_and_debug_levels() {
+        assert_eq!(severity(b"DEBUG3:  detail"), Some(Severity::Debug3));
+        assert_eq!(message(b"PANIC:  boom"), Some(b"boom".as_slice()));
+        assert_eq!(severity(b"no marker: here"), None);
+        assert_eq!(message(b"no marker: here"), Some(b"here".as_slice()));
     }
 }
